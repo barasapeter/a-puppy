@@ -63,7 +63,7 @@ import os
 import sys
 import time
 import uuid
-
+# 0741104789
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
@@ -106,7 +106,7 @@ NAME = (
 # `python child_bot.py alpha 25`, or CHILD_TP=25, or the default below.
 try:
     TARGET_PL = float(
-        sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHILD_TP", 666615.0)
+        sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHILD_TP", 50.0)
     )
 except ValueError:
     sys.exit("Invalid TP (must be a number). Usage: python child_bot.py [NAME] [TP]")
