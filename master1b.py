@@ -18,7 +18,7 @@ import json
 import math
 import os
 import time
-import traceback
+import math
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -76,7 +76,7 @@ BASE_STAKE = 1
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 1500.0
-TARGET_PL = 666615.0
+TARGET_PL = float("inf")
 
 STAKE_MODE = "martingale"
 PAYOUT_RATE = 0.90
