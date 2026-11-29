@@ -865,7 +865,7 @@ class Child:
                 "basis": "stake",
                 "contract_type": signal,
                 "currency": CURRENCY,
-                "duration": 1,
+                "duration": 2,
                 "duration_unit": "t",
                 "underlying_symbol": symbol,
             },
