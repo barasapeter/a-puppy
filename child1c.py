@@ -33,7 +33,7 @@ number of children or to the depth of the chain.
   as "[Parent Active] Waiting for signal...".
 
 USAGE
-    python child_bot.py [NAME] [TP] [--source SOURCE]
+    python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive]
     python child_bot.py --list
     python child_bot.py --help
 
@@ -46,6 +46,12 @@ COMMAND-LINE ARGUMENTS  (all optional)
     -s, --source S   The node to subscribe to: "parent" or the name of a running
                      child. Default: $CHILD_SOURCE, else the list of active nodes is
                      shown and you are asked to pick one.
+    -m, --mode M     How to handle the signals of the source:
+                       copy      execute the exact signals (no inversion)
+                       adaptive  adaptive inversion: invert the signals while
+                                 they are underperforming (see ADAPTIVE INVERSION)
+                     Default: $CHILD_MODE, else asked when you start interactively,
+                     else "adaptive".
     -l, --list       Print the active nodes with their chains and exit.
     -h, --help       Show this help and exit.
 
@@ -54,6 +60,8 @@ COMMAND-LINE ARGUMENTS  (all optional)
         python child_bot.py child1 --source parent   child1 follows the parent
         python child_bot.py child2 -s child1         child2 follows child1
         python child_bot.py child3 25 -s child2      child3 follows child2, stops at +25 USD
+        python child_bot.py c4 -s child3 -m copy     c4 copies child3's exact signals
+        python child_bot.py c5 -s child3 -m adaptive c5 adaptively inverts child3's signals
         python child_bot.py --list                   show the ladder
 
     What starting a child looks like
@@ -62,13 +70,19 @@ COMMAND-LINE ARGUMENTS  (all optional)
           [1] child1   step 1   parent -> child1
           [2] child2   step 2   parent -> child1 -> child2
         Enter the node you would like to subscribe to (name or number) [parent]:
+        How should this child handle the signals from 'child1'?
+          [1] copy      execute the exact signals
+          [2] adaptive  adaptive inversion of the signals (default)
+        Enter 1 or 2 [2]:
 
 ENVIRONMENT VARIABLES  (all optional)
     CHILD_NAME           Same as NAME    (the command-line argument wins).
     CHILD_TP             Same as TP      (the command-line argument wins).
     CHILD_SOURCE         Same as --source (the command-line argument wins).
     CHILD_STAKE_MODE     "martingale" (default) or "fixed".
-    CHILD_INVERSION      "on" (default) or "off": adaptive signal inversion.
+    CHILD_MODE           Same as --mode  (the command-line argument wins).
+    CHILD_INVERSION      Older switch: "off" = copy, "on" = adaptive (used only
+                         when neither --mode nor CHILD_MODE is given).
     CHILD_THRESHOLD      Base inversion threshold in percent (default 46).
     CHILD_ACCOUNT_TYPE   Account type passed to auth.get_ws_url (default "demo").
     DERIV_CHILD_WS_URL   Full Deriv WebSocket URL. Overrides get_ws_url, so a
@@ -696,6 +710,25 @@ def choose_source(nodes):
         print(f"  '{raw}' is not an active node; try again.")
 
 
+def choose_mode(source):
+    """Ask whether to copy the source's exact signals or invert them adaptively."""
+    label = "the parent" if source == "parent" else f"'{source}'"
+    print(f"How should this child handle the signals from {label}?")
+    print("  [1] copy      execute the exact signals")
+    print("  [2] adaptive  adaptive inversion of the signals (default)")
+    while True:
+        try:
+            raw = input("Enter 1 or 2 [2]: ").strip().lower()
+        except EOFError:
+            print("(no input available: using adaptive)")
+            return "adaptive"
+        if raw in ("", "2", "adaptive", "a"):
+            return "adaptive"
+        if raw in ("1", "copy", "c"):
+            return "copy"
+        print(f"  '{raw}' is not a valid choice; enter 1 (copy) or 2 (adaptive).")
+
+
 class FeedServer:
     """This child's own live feed: broadcasts the signals this child executes,
     so other children can subscribe to it. It listens on a free port that is
@@ -1274,9 +1307,9 @@ class Child:
             f"ACCOUNT={CHILD_ACCOUNT_TYPE}"
         )
         print(
-            "INVERSION=OFF"
+            f"SIGNALS=COPY | executes the exact signals from '{self.source}' (no inversion)"
             if not INVERSION_ENABLED
-            else f"INVERSION=ON | THRESHOLD={INVERSION_THRESHOLD:g}% | "
+            else f"SIGNALS=ADAPTIVE INVERSION | THRESHOLD={INVERSION_THRESHOLD:g}% | "
             f"GAP=dynamic {HYSTERESIS_GAP_MIN:g}-{HYSTERESIS_GAP_CAP:g}pp | "
             f"FACTOR=dynamic {FACTOR_MIN:g}-{FACTOR_MAX:g}pp | "
             f"STREAK_BREAK={STREAK_BREAK_START}/{STREAK_BREAK_EVERY} | "
@@ -1309,7 +1342,8 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message):
         sys.exit(
             f"Invalid arguments: {message}\n"
-            "Usage: python child_bot.py [NAME] [TP] [--source SOURCE]  |  --list  |  --help"
+            "Usage: python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive]"
+            "  |  --list  |  --help"
         )
 
 
@@ -1318,13 +1352,14 @@ def parse_args(argv):
     p.add_argument("name", nargs="?")
     p.add_argument("tp", nargs="?")
     p.add_argument("-s", "--source")
+    p.add_argument("-m", "--mode", choices=("copy", "adaptive"))
     p.add_argument("-l", "--list", action="store_true")
     p.add_argument("-h", "--help", action="store_true")
     return p.parse_args(argv)
 
 
 async def amain(args):
-    global TARGET_PL
+    global TARGET_PL, INVERSION_ENABLED
     try:
         nodes = await fetch_nodes()
     except Exception as error:
@@ -1364,11 +1399,29 @@ async def amain(args):
     if source and source not in taken:
         print_ladder(nodes)
         sys.exit(f"'{source}' is not an active node.")
-    if not source:
+    asked_source = not source
+    if asked_source:
         ordered = print_ladder(nodes)
         source = await asyncio.to_thread(choose_source, ordered)
     step = next(n["step"] for n in nodes if n["name"] == source)
-    print(f"Subscribing to '{source}' (step {step}); this child will be step {step + 1}.\n")
+
+    # how to handle the source's signals: copy them exactly, or adaptive inversion
+    mode = (args.mode or os.environ.get("CHILD_MODE") or "").strip().lower()
+    if mode and mode not in ("copy", "adaptive"):
+        sys.exit(f"Invalid mode '{mode}': use 'copy' or 'adaptive'.")
+    if not mode and os.environ.get("CHILD_INVERSION") is not None:
+        mode = "adaptive" if INVERSION_ENABLED else "copy"  # older on/off switch
+    if not mode:
+        if sys.stdin.isatty() or asked_source:
+            mode = await asyncio.to_thread(choose_mode, source)
+        else:
+            mode = "adaptive"
+    INVERSION_ENABLED = mode == "adaptive"
+
+    print(
+        f"Subscribing to '{source}' (step {step}); this child will be step {step + 1}. "
+        f"Mode: {'COPY (exact signals)' if mode == 'copy' else 'ADAPTIVE inversion'}.\n"
+    )
     await Child(name, source).run()
 
 
