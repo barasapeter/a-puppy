@@ -76,7 +76,7 @@ NAME = (
 
 try:
     TARGET_PL = float(
-        sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHILD_TP", 20)
+        sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHILD_TP", float("inf"))
     )
 except ValueError:
     sys.exit("Invalid TP (must be a number).")
