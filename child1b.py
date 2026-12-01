@@ -76,7 +76,7 @@ NAME = (
 
 try:
     TARGET_PL = float(
-        sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHILD_TP", 666615.0)
+        sys.argv[2] if len(sys.argv) > 2 else os.environ.get("CHILD_TP", 20)
     )
 except ValueError:
     sys.exit("Invalid TP (must be a number).")
@@ -865,7 +865,7 @@ class Child:
                 "basis": "stake",
                 "contract_type": signal,
                 "currency": CURRENCY,
-                "duration": 2,
+                "duration": 1,
                 "duration_unit": "t",
                 "underlying_symbol": symbol,
             },

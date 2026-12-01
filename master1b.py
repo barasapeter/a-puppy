@@ -67,7 +67,7 @@ MIN_EDGE = 0.05
 
 SEGMENT_ENABLED = True
 SEGMENT_LIMIT = 100
-SEGMENT_KEEP = 80
+SEGMENT_KEEP = 50
 
 USE_PROPOSALS = False
 PRINT_TICKS = True
@@ -76,7 +76,7 @@ BASE_STAKE = 1
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 1500.0
-TARGET_PL = float("inf")
+TARGET_PL = float("inf") # infinite for testing purposes only
 
 STAKE_MODE = "martingale"
 PAYOUT_RATE = 0.90

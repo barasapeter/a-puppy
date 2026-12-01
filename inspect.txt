@@ -1,0 +1,1307 @@
+Entry 1965.71 -> Exit 1966.08 | Buy 1.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗ [CLS 1]
+   TRADE RESOLVED | ID: 22249089159    [URSVD 0]
+   Result: LOST  MXLS5 MXWS7
+   Current P&L: -1.00 USD MXPL 86.52
+   Win rate: 54% 123W 105L     [MINPL 0.00]
+   LS 5x2 4x4 3x7 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 32.00 USD 
+   Net P&L: +85.52 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 48.7% (111W 117L) | Real win rate: 53.9% (123W 105L)
+   Inverted trades: 60W 48L | Executed as received: 63W 57L
+   Threshold: 75.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: -14.5% (loss #8, inverted: factor 14.5)
+   Next signal: INVERT (virtual 48.7% <= ON boundary 72.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] CALL received -> INVERTED to PUT | stake 2.00 | trade open
+
+Entry 1966.28 -> Exit 1966.58 | Buy 2.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗❗ [CLS 2]
+   TRADE RESOLVED | ID: 22249101939    [URSVD 0]
+   Result: LOST  MXLS5 MXWS7
+   Current P&L: -2.00 USD MXPL 86.52
+   Win rate: 54% 123W 106L     [MINPL 0.00]
+   LS 5x2 4x4 3x7 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 32.00 USD 
+   Net P&L: +83.52 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 48.9% (112W 117L) | Real win rate: 53.7% (123W 106L)
+   Inverted trades: 60W 49L | Executed as received: 63W 57L
+   Threshold: 59.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: -16.5% (loss #9, inverted: factor 16.5)
+   Next signal: INVERT (virtual 48.9% <= ON boundary 56.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] PUT received -> INVERTED to CALL | stake 4.00 | trade open
+
+Entry 1966.35 -> Exit 1966.05 | Buy 4.00 | Signal CALL (upstream PUT, INVERTED)
+===========================================❗❗❗ [CLS 3]
+   TRADE RESOLVED | ID: 22249111379    [URSVD 0]
+   Result: LOST  MXLS5 MXWS7
+   Current P&L: -4.00 USD MXPL 86.52
+   Win rate: 53% 123W 107L     [MINPL 0.00]
+   LS 5x2 4x4 3x8 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 32.00 USD 
+   Net P&L: +79.52 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: CALL | Inverted: YES
+   Virtual win rate: 49.1% (113W 117L) | Real win rate: 53.5% (123W 107L)
+   Inverted trades: 60W 50L | Executed as received: 63W 57L
+   Threshold: 40.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: -18.5% (loss #10, inverted: factor 18.5)
+   Next signal: KEEP (virtual 49.1% >= OFF boundary 43.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] CALL received | stake 8.00 | trade open
+
+Entry 1965.86 -> Exit 1965.82 | Buy 8.00 | Signal CALL
+===========================================❗❗❗❗ [CLS 4]
+   TRADE RESOLVED | ID: 22249123739    [URSVD 0]
+   Result: LOST  MXLS5 MXWS7
+   Current P&L: -8.00 USD MXPL 86.52
+   Win rate: 53% 123W 108L     [MINPL 0.00]
+   LS 5x2 4x5 3x7 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 32.00 USD 
+   Net P&L: +71.52 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 48.9% (113W 118L) | Real win rate: 53.2% (123W 108L)
+   Inverted trades: 60W 50L | Executed as received: 63W 58L
+   Threshold: 65.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: +24.5% (loss #13, normal: factor 24.5)
+   Next signal: INVERT (virtual 48.9% <= ON boundary 62.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] CALL received -> INVERTED to PUT | stake 16.00 | trade open
+
+Entry 1966.73 -> Exit 1966.85 | Buy 16.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗❗❗❗❗ [CLS 5]
+   TRADE RESOLVED | ID: 22249132439    [URSVD 0]
+   Result: LOST  MXLS5 MXWS7
+   Current P&L: -16.00 USD MXPL 86.52
+   Win rate: 53% 123W 109L     [MINPL 0.00]
+   LS 5x3 4x4 3x7 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 32.00 USD 
+   Net P&L: +55.52 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 49.1% (114W 118L) | Real win rate: 53.0% (123W 109L)
+   Inverted trades: 60W 51L | Executed as received: 63W 58L
+   Threshold: 44.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: -20.5% (loss #11, inverted: factor 20.5)
+   Next signal: KEEP (virtual 49.1% >= OFF boundary 47.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] CALL received | stake 32.00 | trade open
+
+Entry 1967.34 -> Exit 1967.27 | Buy 32.00 | Signal CALL
+===========================================❗❗❗❗❗❗ [CLS 6]
+   TRADE RESOLVED | ID: 22249141179    [URSVD 0]
+   Result: LOST  MXLS6 MXWS7
+   Current P&L: -32.00 USD MXPL 86.52
+   Win rate: 53% 123W 110L     [MINPL 0.00]
+   LS 6x1 5x2 4x4 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 64.00 USD 
+   Net P&L: +23.52 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 48.9% (114W 119L) | Real win rate: 52.8% (123W 110L)
+   Inverted trades: 60W 51L | Executed as received: 63W 59L
+   Threshold: 71.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: +26.5% (loss #14, normal: factor 26.5)
+   Next signal: INVERT (virtual 48.9% <= ON boundary 68.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] CALL received -> INVERTED to PUT | stake 64.00 | trade open
+
+Entry 1964.87 -> Exit 1964.87 | Buy 64.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗❗❗❗❗❗❗ [CLS 7]
+   TRADE RESOLVED | ID: 22249159699    [URSVD 0]
+   Result: LOST  MXLS7 MXWS7
+   Current P&L: -64.00 USD MXPL 86.52
+   Win rate: 53% 123W 111L     [MINPL -40.48]
+   LS 7x1 5x2 4x4 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 168.48 USD 
+   Net P&L: -40.48 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 49.1% (115W 119L) | Real win rate: 52.6% (123W 111L)
+   Inverted trades: 60W 52L | Executed as received: 63W 59L
+   Threshold: 48.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: -22.5% (loss #12, inverted: factor 22.5)
+   Next signal: INVERT (hysteresis band 45.5%-51.5%; keeping INVERT)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] PUT received -> INVERTED to CALL | stake 128.00 | trade open
+
+Entry 1965.04 -> Exit 1964.96 | Buy 128.00 | Signal CALL (upstream PUT, INVERTED)
+===========================================❗❗❗❗❗❗❗❗ [CLS 8]
+   TRADE RESOLVED | ID: 22249167639    [URSVD 0]
+   Result: LOST  MXLS8 MXWS7
+   Current P&L: -128.00 USD MXPL 86.52
+   Win rate: 52% 123W 112L     [MINPL -168.48]
+   LS 8x1 5x2 4x4 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 424.48 USD 
+   Net P&L: -168.48 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: CALL | Inverted: YES
+   Virtual win rate: 49.4% (116W 119L) | Real win rate: 52.3% (123W 112L)
+   Inverted trades: 60W 53L | Executed as received: 63W 59L
+   Threshold: 24.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: -24.5% (loss #13, inverted: factor 24.5)
+   Next signal: KEEP (virtual 49.4% >= OFF boundary 27.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] PUT received | stake 256.00 | trade open
+
+Entry 1965.66 -> Exit 1965.91 | Buy 256.00 | Signal PUT
+===========================================❗❗❗❗❗❗❗❗❗ [CLS 9]
+   TRADE RESOLVED | ID: 22249174679    [URSVD 0]
+   Result: LOST  MXLS9 MXWS7
+   Current P&L: -256.00 USD MXPL 86.52
+   Win rate: 52% 123W 113L     [MINPL -424.48]
+   LS 9x1 5x2 4x4 | WS 7x2 6x1 5x2
+==========================================
+   Min bankroll: 936.48 USD 
+   Net P&L: -424.48 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: PUT | Inverted: NO
+   Virtual win rate: 49.2% (116W 120L) | Real win rate: 52.1% (123W 113L)
+   Inverted trades: 60W 53L | Executed as received: 63W 60L
+   Threshold: 52.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: +28.5% (loss #15, normal: factor 28.5)
+   Next signal: INVERT (virtual 49.2% <= ON boundary 49.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream child:child-7d51a3] CALL received -> INVERTED to PUT | stake 512.00 | trade open
+
+
+
+
+
+
+
+
+
+
+
+RUN 0h 01m 17s [0] | 1HZ100V | 1925.27 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 1.00 USD | step 0 | direct | UP-bias N=11 | seg 1 | orig PUT inv NO | [INVERSION UP-bucket] orig PUT -> KEEP | virtual 100.0% (1W 0L) | threshold 46.0% | mode OFF (virtual >= OFF boundary 49.0%) | [LONG-LOSS CHECK] CLS=0 CALL-support=36.4% PUT-support=63.6% N=11 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+RUN 0h 01m 17s [0] | 1HZ100V | 1925.23 | DOWN [1]
+
+[+] ORDER CONFIRMED | Contract ID: 22261217499 | Balance: 383.74 USD | Buy RTT: 339 ms
+
+BIAS RESULT | 19:26:25 | 1HZ100V | Original: UP | Start: 1925.23 | End: 1925.19 | Change: -0.04000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (4) | Rev 66.7% (8) | Neu 0.0% (0) | N=12  ||  DOWN: Cont 30.0% (3) | Rev 70.0% (7) | Neu 0.0% (0) | N=10
+RUN 0h 01m 18s [0] | 1HZ100V | 1925.19 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 01m 19s [0] | 1HZ100V | 1925.60 | UP   [1]
+
+BIAS RESULT | 19:26:27 | 1HZ100V | Original: DOWN | Start: 1925.6 | End: 1925.3 | Change: -0.30000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (4) | Rev 66.7% (8) | Neu 0.0% (0) | N=12  ||  DOWN: Cont 36.4% (4) | Rev 63.6% (7) | Neu 0.0% (0) | N=11
+RUN 0h 01m 20s [0] | 1HZ100V | 1925.30 | DOWN [1]
+RUN 0h 01m 21s [0] | 1HZ100V | 1924.80 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+Next stake: 2.00 USD (step 1).
+
+Entry 1925.19 -> Exit 1925.30 | Buy 1.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗ [CLS 1]
+   TRADE RESOLVED | ID: 22261217499    [URSVD 0]
+   Result: LOST  MXLS1 MXWS1
+   Current P&L: -1.00 USD MXPL 0.90
+   Win rate: 50% 1W 1L     [MINPL -0.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 1x1 | WS 1x1
+==========================================
+   Min bankroll: 2.10 USD 
+   Net P&L: -0.10 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: PUT
+   Inverted: NO
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 50.0% (1W 1L)
+   [UP] Virtual Win Rate (ALL): 50.0% (1W 1L)
+   [UP] Inverted Trades: 0W 0L
+   [UP] Non-Inverted Trades: 1W 1L
+   Cumulative (all directions): 1W 1L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 49.0%
+   [UP] Threshold Ledger Events: 2 (append-only)
+   [UP] Unreversed Normal Losses: 1
+   [UP] Unreversed Inverted Losses: 0
+   [UP] Last Adjustment: +3.0% (loss #1, normal: factor 3)
+   Inversion for next UP-streak signal: OFF (hysteresis band; retaining previous mode (OFF))
+   >> UP bucket: virtual 50.0% (1W 1L) | threshold 49.0% | inversion OFF
+   >> DOWN bucket: virtual n/a (0W 0L) | threshold 46.0% | inversion OFF
+   ----------------------------------------------------
+
+RUN 0h 01m 22s [0] | 1HZ100V | 1924.68 | DOWN [3]
+
+BIAS RESULT | 19:26:30 | 1HZ100V | Original: DOWN | Start: 1924.68 | End: 1924.36 | Change: -0.32000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (4) | Rev 66.7% (8) | Neu 0.0% (0) | N=12  ||  DOWN: Cont 41.7% (5) | Rev 58.3% (7) | Neu 0.0% (0) | N=12
+RUN 0h 01m 23s [0] | 1HZ100V | 1924.36 | DOWN [4]
+RUN 0h 01m 24s [0] | 1HZ100V | 1924.06 | DOWN [5]
+RUN 0h 01m 25s [0] | 1HZ100V | 1924.33 | UP   [1]
+RUN 0h 01m 26s [0] | 1HZ100V | 1924.54 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 2.00 USD | step 1 | direct | UP-bias N=12 | seg 1 | orig PUT inv NO | [INVERSION UP-bucket] orig PUT -> KEEP | virtual 50.0% (1W 1L) | threshold 49.0% | mode OFF (hysteresis band 46.0%-52.0%; retained OFF) | [LONG-LOSS CHECK] CLS=1 CALL-support=33.3% PUT-support=66.7% N=12 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261231559 | Balance: 381.74 USD | Buy RTT: 340 ms
+RUN 0h 01m 27s [0] | 1HZ100V | 1923.80 | DOWN [1]
+
+BIAS RESULT | 19:26:35 | 1HZ100V | Original: UP | Start: 1923.8 | End: 1923.79 | Change: -0.01000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 30.8% (4) | Rev 69.2% (9) | Neu 0.0% (0) | N=13  ||  DOWN: Cont 41.7% (5) | Rev 58.3% (7) | Neu 0.0% (0) | N=12
+RUN 0h 01m 28s [0] | 1HZ100V | 1923.79 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 01m 29s [0] | 1HZ100V | 1924.03 | UP   [1]
+
+BIAS RESULT | 19:26:37 | 1HZ100V | Original: DOWN | Start: 1924.03 | End: 1923.55 | Change: -0.48000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 30.8% (4) | Rev 69.2% (9) | Neu 0.0% (0) | N=13  ||  DOWN: Cont 46.2% (6) | Rev 53.8% (7) | Neu 0.0% (0) | N=13
+RUN 0h 01m 31s [0] | 1HZ100V | 1923.55 | DOWN [1]
+Next stake: 4.00 USD (step 2).
+
+Entry 1923.80 -> Exit 1924.03 | Buy 2.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗ [CLS 2]
+   TRADE RESOLVED | ID: 22261231559    [URSVD 0]
+   Result: LOST  MXLS2 MXWS1
+   Current P&L: -2.00 USD MXPL 0.90
+   Win rate: 33% 1W 2L     [MINPL -2.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 2x1 | WS 1x1
+==========================================
+   Min bankroll: 6.10 USD 
+   Net P&L: -2.10 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: PUT
+   Inverted: NO
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 33.3% (1W 2L)
+   [UP] Virtual Win Rate (ALL): 33.3% (1W 2L)
+   [UP] Inverted Trades: 0W 0L
+   [UP] Non-Inverted Trades: 1W 2L
+   Cumulative (all directions): 1W 2L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 52.5%
+   [UP] Threshold Ledger Events: 3 (append-only)
+   [UP] Unreversed Normal Losses: 2
+   [UP] Unreversed Inverted Losses: 0
+   [UP] Last Adjustment: +3.5% (loss #2, normal: factor 3.5)
+   Inversion for next UP-streak signal: ON (virtual 33.3% <= ON boundary 49.5%)
+   >> UP bucket: virtual 33.3% (1W 2L) | threshold 52.5% | inversion ON
+   >> DOWN bucket: virtual n/a (0W 0L) | threshold 46.0% | inversion OFF
+   ----------------------------------------------------
+
+RUN 0h 01m 31s [0] | 1HZ100V | 1923.63 | UP   [1]
+RUN 0h 01m 32s [0] | 1HZ100V | 1923.50 | DOWN [1]
+RUN 0h 01m 33s [0] | 1HZ100V | 1923.33 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER CALL] stake 4.00 USD | step 2 | direct | DOWN-bias N=13 | seg 1 | orig CALL inv NO | [INVERSION DOWN-bucket] orig CALL -> KEEP | virtual n/a (0W 0L) | threshold 46.0% | mode OFF (no resolved virtual outcomes in this direction) | [LONG-LOSS CHECK] CLS=2 CALL-support=53.8% PUT-support=46.2% N=13 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261242459 | Balance: 377.74 USD | Buy RTT: 1111 ms
+RUN 0h 01m 35s [0] | 1HZ100V | 1923.00 | DOWN [3]
+
+BIAS RESULT | 19:26:42 | 1HZ100V | Original: DOWN | Start: 1923.0 | End: 1923.6 | Change: +0.60000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 30.8% (4) | Rev 69.2% (9) | Neu 0.0% (0) | N=13  ||  DOWN: Cont 42.9% (6) | Rev 57.1% (8) | Neu 0.0% (0) | N=14
+RUN 0h 01m 35s [0] | 1HZ100V | 1923.60 | UP   [1]
+RUN 0h 01m 36s [0] | 1HZ100V | 1922.97 | DOWN [1]
+RUN 0h 01m 37s [0] | 1HZ100V | 1922.99 | UP   [1]
+Next stake: 8.00 USD (step 3).
+
+Entry 1923.00 -> Exit 1922.97 | Buy 4.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗ [CLS 3]
+   TRADE RESOLVED | ID: 22261242459    [URSVD 0]
+   Result: LOST  MXLS3 MXWS1
+   Current P&L: -4.00 USD MXPL 0.90
+   Win rate: 25% 1W 3L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x1 | WS 1x1
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: -6.10 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): DOWN
+   Original signal: CALL
+   Executed signal: CALL
+   Inverted: NO
+   Actual outcome: LOSS
+   [DOWN] Real Win Rate: 0.0% (0W 1L)
+   [DOWN] Virtual Win Rate (ALL): 0.0% (0W 1L)
+   [DOWN] Inverted Trades: 0W 0L
+   [DOWN] Non-Inverted Trades: 0W 1L
+   Cumulative (all directions): 1W 3L
+   [DOWN] Baseline Threshold: 46.0%
+   [DOWN] Active Threshold: 49.0%
+   [DOWN] Threshold Ledger Events: 1 (append-only)
+   [DOWN] Unreversed Normal Losses: 1
+   [DOWN] Unreversed Inverted Losses: 0
+   [DOWN] Last Adjustment: +3.0% (loss #1, normal: factor 3)
+   Inversion for next DOWN-streak signal: ON (virtual 0.0% <= ON boundary 46.0%)
+   >> UP bucket: virtual 33.3% (1W 2L) | threshold 52.5% | inversion ON
+   >> DOWN bucket: virtual 0.0% (0W 1L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 01m 38s [0] | 1HZ100V | 1922.63 | DOWN [1]
+RUN 0h 01m 39s [0] | 1HZ100V | 1922.60 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 8.00 USD | step 3 | direct | DOWN-bias N=14 | seg 1 | orig CALL inv YES | [INVERSION DOWN-bucket] orig CALL -> INVERT | virtual 0.0% (0W 1L) | threshold 49.0% | mode ON (virtual <= ON boundary 46.0%) | [LONG-LOSS CHECK] CLS=3 CALL-support=57.1% PUT-support=42.9% N=14 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261251639 | Balance: 369.74 USD | Buy RTT: 3180 ms
+RUN 0h 01m 43s [0] | 1HZ100V | 1922.21 | DOWN [3]
+
+BIAS RESULT | 19:26:48 | 1HZ100V | Original: DOWN | Start: 1922.21 | End: 1922.18 | Change: -0.03000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 30.8% (4) | Rev 69.2% (9) | Neu 0.0% (0) | N=13  ||  DOWN: Cont 46.7% (7) | Rev 53.3% (8) | Neu 0.0% (0) | N=15
+RUN 0h 01m 44s [0] | 1HZ100V | 1922.18 | DOWN [4]
+RUN 0h 01m 44s [0] | 1HZ100V | 1922.15 | DOWN [5]
+RUN 0h 01m 45s [0] | 1HZ100V | 1922.21 | UP   [1]
+Stake reset to 1.00 USD.
+
+Entry 1922.21 -> Exit 1922.15 | Buy 8.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================🏆 [CWS 1]
+   TRADE RESOLVED | ID: 22261251639    [URSVD 0]
+   Result: WON  MXLS3 MXWS1
+   Current P&L: +7.21 USD MXPL 1.11
+   Win rate: 40% 2W 3L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x1 | WS 1x2
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: +1.11 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): DOWN
+   Original signal: CALL
+   Executed signal: PUT
+   Inverted: YES
+   Actual outcome: WIN
+   [DOWN] Real Win Rate: 50.0% (1W 1L)
+   [DOWN] Virtual Win Rate (ALL): 0.0% (0W 2L)
+   [DOWN] Inverted Trades: 1W 0L
+   [DOWN] Non-Inverted Trades: 0W 1L
+   Cumulative (all directions): 2W 3L
+   [DOWN] Baseline Threshold: 46.0%
+   [DOWN] Active Threshold: 49.0%
+   [DOWN] Threshold Ledger Events: 2 (append-only)
+   [DOWN] Unreversed Normal Losses: 1
+   [DOWN] Unreversed Inverted Losses: 0
+   [DOWN] Last Adjustment: 0.0% (win: no unreversed inverted loss adjustment exists)
+   Inversion for next DOWN-streak signal: ON (virtual 0.0% <= ON boundary 46.0%)
+   >> UP bucket: virtual 33.3% (1W 2L) | threshold 52.5% | inversion ON
+   >> DOWN bucket: virtual 0.0% (0W 2L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 01m 45s [0] | 1HZ100V | 1921.79 | DOWN [1]
+RUN 0h 01m 45s [0] | 1HZ100V | 1921.93 | UP   [1]
+RUN 0h 01m 47s [0] | 1HZ100V | 1922.34 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER CALL] stake 1.00 USD | step 0 | direct | UP-bias N=13 | seg 1 | orig PUT inv YES | [INVERSION UP-bucket] orig PUT -> INVERT | virtual 33.3% (1W 2L) | threshold 52.5% | mode ON (virtual <= ON boundary 49.5%) | [LONG-LOSS CHECK] CLS=0 CALL-support=30.8% PUT-support=69.2% N=13 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+RUN 0h 01m 47s [0] | 1HZ100V | 1922.81 | UP   [3]
+
+[+] ORDER CONFIRMED | Contract ID: 22261262939 | Balance: 383.95 USD | Buy RTT: 341 ms
+
+BIAS RESULT | 19:26:55 | 1HZ100V | Original: UP | Start: 1922.81 | End: 1922.79 | Change: -0.02000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 28.6% (4) | Rev 71.4% (10) | Neu 0.0% (0) | N=14  ||  DOWN: Cont 46.7% (7) | Rev 53.3% (8) | Neu 0.0% (0) | N=15
+RUN 0h 01m 48s [0] | 1HZ100V | 1922.79 | DOWN [1]
+RUN 0h 01m 49s [0] | 1HZ100V | 1922.73 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 01m 50s [0] | 1HZ100V | 1922.91 | UP   [1]
+
+BIAS RESULT | 19:26:58 | 1HZ100V | Original: DOWN | Start: 1922.91 | End: 1923.3 | Change: +0.39000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 28.6% (4) | Rev 71.4% (10) | Neu 0.0% (0) | N=14  ||  DOWN: Cont 43.8% (7) | Rev 56.2% (9) | Neu 0.0% (0) | N=16
+RUN 0h 01m 51s [0] | 1HZ100V | 1923.30 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+Stake reset to 1.00 USD.
+
+Entry 1922.79 -> Exit 1922.91 | Buy 1.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================🏆🏆 [CWS 2]
+   TRADE RESOLVED | ID: 22261262939    [URSVD 0]
+   Result: WON  MXLS3 MXWS2
+   Current P&L: +0.90 USD MXPL 2.01
+   Win rate: 50% 3W 3L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x1 | WS 2x1 1x1
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: +2.01 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: CALL
+   Inverted: YES
+   Actual outcome: WIN
+   [UP] Real Win Rate: 50.0% (2W 2L)
+   [UP] Virtual Win Rate (ALL): 25.0% (1W 3L)
+   [UP] Inverted Trades: 1W 0L
+   [UP] Non-Inverted Trades: 1W 2L
+   Cumulative (all directions): 3W 3L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 52.5%
+   [UP] Threshold Ledger Events: 4 (append-only)
+   [UP] Unreversed Normal Losses: 2
+   [UP] Unreversed Inverted Losses: 0
+   [UP] Last Adjustment: 0.0% (win: no unreversed inverted loss adjustment exists)
+   Inversion for next UP-streak signal: ON (virtual 25.0% <= ON boundary 49.5%)
+   >> UP bucket: virtual 25.0% (1W 3L) | threshold 52.5% | inversion ON
+   >> DOWN bucket: virtual 0.0% (0W 2L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 01m 52s [0] | 1HZ100V | 1923.74 | UP   [3]
+
+BIAS RESULT | 19:27:00 | 1HZ100V | Original: UP | Start: 1923.74 | End: 1923.84 | Change: +0.10000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (5) | Rev 66.7% (10) | Neu 0.0% (0) | N=15  ||  DOWN: Cont 43.8% (7) | Rev 56.2% (9) | Neu 0.0% (0) | N=16
+RUN 0h 01m 53s [0] | 1HZ100V | 1923.84 | UP   [4]
+RUN 0h 01m 54s [0] | 1HZ100V | 1923.55 | DOWN [1]
+RUN 0h 01m 55s [0] | 1HZ100V | 1923.42 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 1.00 USD | step 0 | direct | DOWN-bias N=16 | seg 1 | orig CALL inv YES | [INVERSION DOWN-bucket] orig CALL -> INVERT | virtual 0.0% (0W 2L) | threshold 49.0% | mode ON (virtual <= ON boundary 46.0%) | [LONG-LOSS CHECK] CLS=0 CALL-support=56.2% PUT-support=43.8% N=16 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261275299 | Balance: 384.85 USD | Buy RTT: 965 ms
+RUN 0h 01m 56s [0] | 1HZ100V | 1923.36 | DOWN [3]
+
+BIAS RESULT | 19:27:04 | 1HZ100V | Original: DOWN | Start: 1923.36 | End: 1923.49 | Change: +0.13000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (5) | Rev 66.7% (10) | Neu 0.0% (0) | N=15  ||  DOWN: Cont 41.2% (7) | Rev 58.8% (10) | Neu 0.0% (0) | N=17
+RUN 0h 01m 58s [0] | 1HZ100V | 1923.49 | UP   [1]
+RUN 0h 01m 59s [0] | 1HZ100V | 1923.30 | DOWN [1]
+RUN 0h 01m 59s [0] | 1HZ100V | 1923.80 | UP   [1]
+Stake reset to 1.00 USD.
+
+Entry 1923.36 -> Exit 1923.30 | Buy 1.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================🏆🏆🏆 [CWS 3]
+   TRADE RESOLVED | ID: 22261275299    [URSVD 0]
+   Result: WON  MXLS3 MXWS3
+   Current P&L: +0.90 USD MXPL 2.91
+   Win rate: 57% 4W 3L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: +2.91 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): DOWN
+   Original signal: CALL
+   Executed signal: PUT
+   Inverted: YES
+   Actual outcome: WIN
+   [DOWN] Real Win Rate: 66.7% (2W 1L)
+   [DOWN] Virtual Win Rate (ALL): 0.0% (0W 3L)
+   [DOWN] Inverted Trades: 2W 0L
+   [DOWN] Non-Inverted Trades: 0W 1L
+   Cumulative (all directions): 4W 3L
+   [DOWN] Baseline Threshold: 46.0%
+   [DOWN] Active Threshold: 49.0%
+   [DOWN] Threshold Ledger Events: 3 (append-only)
+   [DOWN] Unreversed Normal Losses: 1
+   [DOWN] Unreversed Inverted Losses: 0
+   [DOWN] Last Adjustment: 0.0% (win: no unreversed inverted loss adjustment exists)
+   Inversion for next DOWN-streak signal: ON (virtual 0.0% <= ON boundary 46.0%)
+   >> UP bucket: virtual 25.0% (1W 3L) | threshold 52.5% | inversion ON
+   >> DOWN bucket: virtual 0.0% (0W 3L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 02m 00s [0] | 1HZ100V | 1924.02 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER CALL] stake 1.00 USD | step 0 | direct | UP-bias N=15 | seg 1 | orig PUT inv YES | [INVERSION UP-bucket] orig PUT -> INVERT | virtual 25.0% (1W 3L) | threshold 52.5% | mode ON (virtual <= ON boundary 49.5%) | [LONG-LOSS CHECK] CLS=0 CALL-support=33.3% PUT-support=66.7% N=15 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261281699 | Balance: 385.75 USD | Buy RTT: 347 ms
+RUN 0h 02m 03s [0] | 1HZ100V | 1924.23 | UP   [3]
+
+BIAS RESULT | 19:27:09 | 1HZ100V | Original: UP | Start: 1924.23 | End: 1924.21 | Change: -0.02000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 31.2% (5) | Rev 68.8% (11) | Neu 0.0% (0) | N=16  ||  DOWN: Cont 41.2% (7) | Rev 58.8% (10) | Neu 0.0% (0) | N=17
+RUN 0h 02m 03s [0] | 1HZ100V | 1924.21 | DOWN [1]
+RUN 0h 02m 03s [0] | 1HZ100V | 1923.77 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 02m 04s [0] | 1HZ100V | 1923.70 | DOWN [3]
+Next stake: 2.00 USD (step 1).
+
+Entry 1924.23 -> Exit 1923.77 | Buy 1.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗ [CLS 1]
+   TRADE RESOLVED | ID: 22261281699    [URSVD 0]
+   Result: LOST  MXLS3 MXWS3
+   Current P&L: -1.00 USD MXPL 2.91
+   Win rate: 50% 4W 4L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x1 1x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: +1.91 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: CALL
+   Inverted: YES
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 40.0% (2W 3L)
+   [UP] Virtual Win Rate (ALL): 40.0% (2W 3L)
+   [UP] Inverted Trades: 1W 1L
+   [UP] Non-Inverted Trades: 1W 2L
+   Cumulative (all directions): 4W 4L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 49.5%
+   [UP] Threshold Ledger Events: 5 (append-only)
+   [UP] Unreversed Normal Losses: 2
+   [UP] Unreversed Inverted Losses: 1
+   [UP] Last Adjustment: -3.0% (loss #1, inverted: factor 3)
+   Inversion for next UP-streak signal: ON (virtual 40.0% <= ON boundary 46.5%)
+   >> UP bucket: virtual 40.0% (2W 3L) | threshold 49.5% | inversion ON
+   >> DOWN bucket: virtual 0.0% (0W 3L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+
+BIAS RESULT | 19:27:12 | 1HZ100V | Original: DOWN | Start: 1923.7 | End: 1924.01 | Change: +0.31000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 31.2% (5) | Rev 68.8% (11) | Neu 0.0% (0) | N=16  ||  DOWN: Cont 38.9% (7) | Rev 61.1% (11) | Neu 0.0% (0) | N=18
+RUN 0h 02m 05s [0] | 1HZ100V | 1924.01 | UP   [1]
+RUN 0h 02m 06s [0] | 1HZ100V | 1924.19 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER CALL] stake 2.00 USD | step 1 | direct | UP-bias N=16 | seg 1 | orig PUT inv YES | [INVERSION UP-bucket] orig PUT -> INVERT | virtual 40.0% (2W 3L) | threshold 49.5% | mode ON (virtual <= ON boundary 46.5%) | [LONG-LOSS CHECK] CLS=1 CALL-support=31.2% PUT-support=68.8% N=16 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261289859 | Balance: 383.75 USD | Buy RTT: 377 ms
+RUN 0h 02m 09s [0] | 1HZ100V | 1924.06 | DOWN [1]
+
+BIAS RESULT | 19:27:15 | 1HZ100V | Original: UP | Start: 1924.06 | End: 1924.02 | Change: -0.04000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 29.4% (5) | Rev 70.6% (12) | Neu 0.0% (0) | N=17  ||  DOWN: Cont 38.9% (7) | Rev 61.1% (11) | Neu 0.0% (0) | N=18
+RUN 0h 02m 10s [0] | 1HZ100V | 1924.02 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 02m 10s [0] | 1HZ100V | 1924.01 | DOWN [3]
+
+BIAS RESULT | 19:27:17 | 1HZ100V | Original: DOWN | Start: 1924.01 | End: 1924.05 | Change: +0.04000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 29.4% (5) | Rev 70.6% (12) | Neu 0.0% (0) | N=17  ||  DOWN: Cont 36.8% (7) | Rev 63.2% (12) | Neu 0.0% (0) | N=19
+RUN 0h 02m 10s [0] | 1HZ100V | 1924.05 | UP   [1]
+Next stake: 4.00 USD (step 2).
+
+Entry 1924.06 -> Exit 1924.01 | Buy 2.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗ [CLS 2]
+   TRADE RESOLVED | ID: 22261289859    [URSVD 0]
+   Result: LOST  MXLS3 MXWS3
+   Current P&L: -2.00 USD MXPL 2.91
+   Win rate: 44% 4W 5L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x1 2x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: -0.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: CALL
+   Inverted: YES
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 33.3% (2W 4L)
+   [UP] Virtual Win Rate (ALL): 50.0% (3W 3L)
+   [UP] Inverted Trades: 1W 2L
+   [UP] Non-Inverted Trades: 1W 2L
+   Cumulative (all directions): 4W 5L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 46.0%
+   [UP] Threshold Ledger Events: 6 (append-only)
+   [UP] Unreversed Normal Losses: 2
+   [UP] Unreversed Inverted Losses: 2
+   [UP] Last Adjustment: -3.5% (loss #2, inverted: factor 3.5)
+   Inversion for next UP-streak signal: OFF (virtual 50.0% >= OFF boundary 49.0%)
+   >> UP bucket: virtual 50.0% (3W 3L) | threshold 46.0% | inversion OFF
+   >> DOWN bucket: virtual 0.0% (0W 3L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 02m 11s [0] | 1HZ100V | 1924.13 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 4.00 USD | step 2 | direct | UP-bias N=17 | seg 1 | orig PUT inv NO | [INVERSION UP-bucket] orig PUT -> KEEP | virtual 50.0% (3W 3L) | threshold 46.0% | mode OFF (virtual >= OFF boundary 49.0%) | [LONG-LOSS CHECK] CLS=2 CALL-support=29.4% PUT-support=70.6% N=17 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261297059 | Balance: 379.75 USD | Buy RTT: 360 ms
+RUN 0h 02m 12s [0] | 1HZ100V | 1923.79 | DOWN [1]
+
+BIAS RESULT | 19:27:20 | 1HZ100V | Original: UP | Start: 1923.79 | End: 1923.89 | Change: +0.10000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (6) | Rev 66.7% (12) | Neu 0.0% (0) | N=18  ||  DOWN: Cont 36.8% (7) | Rev 63.2% (12) | Neu 0.0% (0) | N=19
+RUN 0h 02m 13s [0] | 1HZ100V | 1923.89 | UP   [1]
+RUN 0h 02m 14s [0] | 1HZ100V | 1924.29 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 02m 15s [0] | 1HZ100V | 1924.76 | UP   [3]
+Next stake: 8.00 USD (step 3).
+
+Entry 1923.79 -> Exit 1924.29 | Buy 4.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗ [CLS 3]
+   TRADE RESOLVED | ID: 22261297059    [URSVD 0]
+   Result: LOST  MXLS3 MXWS3
+   Current P&L: -4.00 USD MXPL 2.91
+   Win rate: 40% 4W 6L     [MINPL -6.10]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 3x2 | WS 3x1 1x1
+==========================================
+   Min bankroll: 14.10 USD 
+   Net P&L: -4.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: PUT
+   Inverted: NO
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 28.6% (2W 5L)
+   [UP] Virtual Win Rate (ALL): 42.9% (3W 4L)
+   [UP] Inverted Trades: 1W 2L
+   [UP] Non-Inverted Trades: 1W 3L
+   Cumulative (all directions): 4W 6L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 50.5%
+   [UP] Threshold Ledger Events: 7 (append-only)
+   [UP] Unreversed Normal Losses: 3
+   [UP] Unreversed Inverted Losses: 2
+   [UP] Last Adjustment: +4.5% (loss #3, normal: factor 4.5)
+   Inversion for next UP-streak signal: ON (virtual 42.9% <= ON boundary 47.5%)
+   >> UP bucket: virtual 42.9% (3W 4L) | threshold 50.5% | inversion ON
+   >> DOWN bucket: virtual 0.0% (0W 3L) | threshold 49.0% | inversion ON
+   ----------------------------------------------------
+
+
+BIAS RESULT | 19:27:23 | 1HZ100V | Original: UP | Start: 1924.76 | End: 1925.16 | Change: +0.40000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 36.8% (7) | Rev 63.2% (12) | Neu 0.0% (0) | N=19  ||  DOWN: Cont 36.8% (7) | Rev 63.2% (12) | Neu 0.0% (0) | N=19
+RUN 0h 02m 16s [0] | 1HZ100V | 1925.16 | UP   [4]
+RUN 0h 02m 17s [0] | 1HZ100V | 1925.52 | UP   [5]
+RUN 0h 02m 18s [0] | 1HZ100V | 1925.48 | DOWN [1]
+RUN 0h 02m 19s [0] | 1HZ100V | 1925.18 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 8.00 USD | step 3 | direct | DOWN-bias N=19 | seg 1 | orig CALL inv YES | [INVERSION DOWN-bucket] orig CALL -> INVERT | virtual 0.0% (0W 3L) | threshold 49.0% | mode ON (virtual <= ON boundary 46.0%) | [LONG-LOSS CHECK] CLS=3 CALL-support=63.2% PUT-support=36.8% N=19 supported=n/a (loss streak below activation level) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261309839 | Balance: 371.75 USD | Buy RTT: 425 ms
+RUN 0h 02m 20s [0] | 1HZ100V | 1925.30 | UP   [1]
+
+BIAS RESULT | 19:27:28 | 1HZ100V | Original: DOWN | Start: 1925.3 | End: 1925.51 | Change: +0.21000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 36.8% (7) | Rev 63.2% (12) | Neu 0.0% (0) | N=19  ||  DOWN: Cont 35.0% (7) | Rev 65.0% (13) | Neu 0.0% (0) | N=20
+RUN 0h 02m 21s [0] | 1HZ100V | 1925.51 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 02m 22s [0] | 1HZ100V | 1925.33 | DOWN [1]
+
+BIAS RESULT | 19:27:30 | 1HZ100V | Original: UP | Start: 1925.33 | End: 1925.21 | Change: -0.12000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 35.0% (7) | Rev 65.0% (13) | Neu 0.0% (0) | N=20  ||  DOWN: Cont 35.0% (7) | Rev 65.0% (13) | Neu 0.0% (0) | N=20
+RUN 0h 02m 23s [0] | 1HZ100V | 1925.21 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+Next stake: 16.00 USD (step 4).
+
+Entry 1925.30 -> Exit 1925.33 | Buy 8.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗❗ [CLS 4]
+   TRADE RESOLVED | ID: 22261309839    [URSVD 0]
+   Result: LOST  MXLS4 MXWS3
+   Current P&L: -8.00 USD MXPL 2.91
+   Win rate: 36% 4W 7L     [MINPL -12.09]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 4x1 3x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 28.09 USD 
+   Net P&L: -12.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): DOWN
+   Original signal: CALL
+   Executed signal: PUT
+   Inverted: YES
+   Actual outcome: LOSS
+   [DOWN] Real Win Rate: 50.0% (2W 2L)
+   [DOWN] Virtual Win Rate (ALL): 25.0% (1W 3L)
+   [DOWN] Inverted Trades: 2W 1L
+   [DOWN] Non-Inverted Trades: 0W 1L
+   Cumulative (all directions): 4W 7L
+   [DOWN] Baseline Threshold: 46.0%
+   [DOWN] Active Threshold: 46.0%
+   [DOWN] Threshold Ledger Events: 4 (append-only)
+   [DOWN] Unreversed Normal Losses: 1
+   [DOWN] Unreversed Inverted Losses: 1
+   [DOWN] Last Adjustment: -3.0% (loss #1, inverted: factor 3)
+   Inversion for next DOWN-streak signal: ON (virtual 25.0% <= ON boundary 43.0%)
+   >> UP bucket: virtual 42.9% (3W 4L) | threshold 50.5% | inversion ON
+   >> DOWN bucket: virtual 25.0% (1W 3L) | threshold 46.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 02m 24s [0] | 1HZ100V | 1925.50 | UP   [1]
+
+BIAS RESULT | 19:27:32 | 1HZ100V | Original: DOWN | Start: 1925.5 | End: 1925.17 | Change: -0.33000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 35.0% (7) | Rev 65.0% (13) | Neu 0.0% (0) | N=20  ||  DOWN: Cont 38.1% (8) | Rev 61.9% (13) | Neu 0.0% (0) | N=21
+RUN 0h 02m 25s [0] | 1HZ100V | 1925.17 | DOWN [1]
+RUN 0h 02m 26s [0] | 1HZ100V | 1925.51 | UP   [1]
+RUN 0h 02m 27s [0] | 1HZ100V | 1925.48 | DOWN [1]
+RUN 0h 02m 28s [0] | 1HZ100V | 1926.31 | UP   [1]
+RUN 0h 02m 29s [0] | 1HZ100V | 1926.19 | DOWN [1]
+RUN 0h 02m 30s [0] | 1HZ100V | 1926.36 | UP   [1]
+RUN 0h 02m 31s [0] | 1HZ100V | 1926.87 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER CALL] stake 16.00 USD | step 4 | direct | UP-bias N=20 | seg 1 | orig PUT inv YES | [INVERSION UP-bucket] orig PUT -> INVERT | virtual 42.9% (3W 4L) | threshold 50.5% | mode ON (virtual <= ON boundary 47.5%) | [LONG-LOSS CHECK] CLS=4 CALL-support=35.0% PUT-support=65.0% N=20 supported=n/a (insufficient directional samples) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261328139 | Balance: 355.75 USD | Buy RTT: 338 ms
+RUN 0h 02m 32s [0] | 1HZ100V | 1926.75 | DOWN [1]
+
+BIAS RESULT | 19:27:40 | 1HZ100V | Original: UP | Start: 1926.75 | End: 1926.35 | Change: -0.40000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (7) | Rev 66.7% (14) | Neu 0.0% (0) | N=21  ||  DOWN: Cont 38.1% (8) | Rev 61.9% (13) | Neu 0.0% (0) | N=21
+RUN 0h 02m 34s [0] | 1HZ100V | 1926.35 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 02m 35s [0] | 1HZ100V | 1925.54 | DOWN [3]
+
+BIAS RESULT | 19:27:42 | 1HZ100V | Original: DOWN | Start: 1925.54 | End: 1926.66 | Change: +1.12000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 33.3% (7) | Rev 66.7% (14) | Neu 0.0% (0) | N=21  ||  DOWN: Cont 36.4% (8) | Rev 63.6% (14) | Neu 0.0% (0) | N=22
+RUN 0h 02m 37s [0] | 1HZ100V | 1926.66 | UP   [1]
+Next stake: 32.00 USD (step 5).
+
+Entry 1926.75 -> Exit 1925.54 | Buy 16.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗❗❗ [CLS 5]
+   TRADE RESOLVED | ID: 22261328139    [URSVD 0]
+   Result: LOST  MXLS5 MXWS3
+   Current P&L: -16.00 USD MXPL 2.91
+   Win rate: 33% 4W 8L     [MINPL -28.09]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 5x1 3x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 60.09 USD 
+   Net P&L: -28.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: CALL
+   Inverted: YES
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 25.0% (2W 6L)
+   [UP] Virtual Win Rate (ALL): 50.0% (4W 4L)
+   [UP] Inverted Trades: 1W 3L
+   [UP] Non-Inverted Trades: 1W 3L
+   Cumulative (all directions): 4W 8L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 46.0%
+   [UP] Threshold Ledger Events: 8 (append-only)
+   [UP] Unreversed Normal Losses: 3
+   [UP] Unreversed Inverted Losses: 3
+   [UP] Last Adjustment: -4.5% (loss #3, inverted: factor 4.5)
+   Inversion for next UP-streak signal: OFF (virtual 50.0% >= OFF boundary 49.0%)
+   >> UP bucket: virtual 50.0% (4W 4L) | threshold 46.0% | inversion OFF
+   >> DOWN bucket: virtual 25.0% (1W 3L) | threshold 46.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 02m 37s [0] | 1HZ100V | 1926.41 | DOWN [1]
+RUN 0h 02m 37s [0] | 1HZ100V | 1926.69 | UP   [1]
+RUN 0h 02m 40s [0] | 1HZ100V | 1926.81 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 32.00 USD | step 5 | direct | UP-bias N=21 | seg 1 | orig PUT inv NO | [INVERSION UP-bucket] orig PUT -> KEEP | virtual 50.0% (4W 4L) | threshold 46.0% | mode OFF (virtual >= OFF boundary 49.0%) | [LONG-LOSS CHECK] CLS=5 CALL-support=33.3% PUT-support=66.7% N=21 supported=n/a (insufficient directional samples) | Monitoring next 1 ticks
+RUN 0h 02m 40s [0] | 1HZ100V | 1927.06 | UP   [3]
+
+BIAS RESULT | 19:27:47 | 1HZ100V | Original: UP | Start: 1927.06 | End: 1927.35 | Change: +0.29000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 36.4% (8) | Rev 63.6% (14) | Neu 0.0% (0) | N=22  ||  DOWN: Cont 36.4% (8) | Rev 63.6% (14) | Neu 0.0% (0) | N=22
+RUN 0h 02m 40s [0] | 1HZ100V | 1927.35 | UP   [4]
+
+[+] ORDER CONFIRMED | Contract ID: 22261343059 | Balance: 323.75 USD | Buy RTT: 396 ms
+RUN 0h 02m 41s [0] | 1HZ100V | 1927.28 | DOWN [1]
+RUN 0h 02m 43s [0] | 1HZ100V | 1927.87 | UP   [1]
+RUN 0h 02m 43s [0] | 1HZ100V | 1927.31 | DOWN [1]
+RUN 0h 02m 45s [0] | 1HZ100V | 1927.07 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+Next stake: 64.00 USD (step 6).
+
+Entry 1927.28 -> Exit 1927.31 | Buy 32.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗❗❗❗ [CLS 6]
+   TRADE RESOLVED | ID: 22261343059    [URSVD 0]
+   Result: LOST  MXLS6 MXWS3
+   Current P&L: -32.00 USD MXPL 2.91
+   Win rate: 31% 4W 9L     [MINPL -60.09]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 6x1 3x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 124.09 USD 
+   Net P&L: -60.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: PUT
+   Inverted: NO
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 22.2% (2W 7L)
+   [UP] Virtual Win Rate (ALL): 44.4% (4W 5L)
+   [UP] Inverted Trades: 1W 3L
+   [UP] Non-Inverted Trades: 1W 4L
+   Cumulative (all directions): 4W 9L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 52.5%
+   [UP] Threshold Ledger Events: 9 (append-only)
+   [UP] Unreversed Normal Losses: 4
+   [UP] Unreversed Inverted Losses: 3
+   [UP] Last Adjustment: +6.5% (loss #4, normal: factor 6.5)
+   Inversion for next UP-streak signal: ON (virtual 44.4% <= ON boundary 49.5%)
+   >> UP bucket: virtual 44.4% (4W 5L) | threshold 52.5% | inversion ON
+   >> DOWN bucket: virtual 25.0% (1W 3L) | threshold 46.0% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 02m 46s [0] | 1HZ100V | 1926.48 | DOWN [3]
+
+BIAS RESULT | 19:27:53 | 1HZ100V | Original: DOWN | Start: 1926.48 | End: 1926.21 | Change: -0.27000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 36.4% (8) | Rev 63.6% (14) | Neu 0.0% (0) | N=22  ||  DOWN: Cont 39.1% (9) | Rev 60.9% (14) | Neu 0.0% (0) | N=23
+RUN 0h 02m 48s [0] | 1HZ100V | 1926.21 | DOWN [4]
+RUN 0h 02m 48s [0] | 1HZ100V | 1925.88 | DOWN [5]
+RUN 0h 02m 48s [0] | 1HZ100V | 1925.41 | DOWN [6]
+RUN 0h 02m 49s [0] | 1HZ100V | 1925.12 | DOWN [7]
+RUN 0h 02m 50s [0] | 1HZ100V | 1925.17 | UP   [1]
+RUN 0h 02m 51s [0] | 1HZ100V | 1925.41 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER CALL] stake 64.00 USD | step 6 | direct | UP-bias N=22 | seg 1 | orig PUT inv YES | [INVERSION UP-bucket] orig PUT -> INVERT | virtual 44.4% (4W 5L) | threshold 52.5% | mode ON (virtual <= ON boundary 49.5%) | [LONG-LOSS CHECK] CLS=6 CALL-support=36.4% PUT-support=63.6% N=22 supported=n/a (insufficient directional samples) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261359719 | Balance: 259.75 USD | Buy RTT: 407 ms
+RUN 0h 02m 52s [0] | 1HZ100V | 1925.72 | UP   [3]
+[REGISTRY] 'child-1277ee' registered (port 9273, upstream 'parent')
+[REGISTRY] 'child-1277ee' -> upstream 'parent'
+[PUBLISH] child 'child-1277ee' connected (1 total)
+
+BIAS RESULT | 19:28:00 | 1HZ100V | Original: UP | Start: 1925.72 | End: 1925.56 | Change: -0.16000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 34.8% (8) | Rev 65.2% (15) | Neu 0.0% (0) | N=23  ||  DOWN: Cont 39.1% (9) | Rev 60.9% (14) | Neu 0.0% (0) | N=23
+RUN 0h 02m 54s [0] | 1HZ100V | 1925.56 | DOWN [1]
+RUN 0h 02m 55s [0] | 1HZ100V | 1925.50 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [SKIP] contract still open | Monitoring next 1 ticks
+RUN 0h 02m 56s [0] | 1HZ100V | 1925.51 | UP   [1]
+Next stake: 128.00 USD (step 7).
+
+Entry 1925.72 -> Exit 1925.50 | Buy 64.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗❗❗❗❗ [CLS 7]
+   TRADE RESOLVED | ID: 22261359719    [URSVD 0]
+   Result: LOST  MXLS7 MXWS3
+   Current P&L: -64.00 USD MXPL 2.91
+   Win rate: 29% 4W 10L     [MINPL -124.09]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 7x1 3x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 252.09 USD 
+   Net P&L: -124.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): UP
+   Original signal: PUT
+   Executed signal: CALL
+   Inverted: YES
+   Actual outcome: LOSS
+   [UP] Real Win Rate: 20.0% (2W 8L)
+   [UP] Virtual Win Rate (ALL): 50.0% (5W 5L)
+   [UP] Inverted Trades: 1W 4L
+   [UP] Non-Inverted Trades: 1W 4L
+   Cumulative (all directions): 4W 10L
+   [UP] Baseline Threshold: 46.0%
+   [UP] Active Threshold: 46.0%
+   [UP] Threshold Ledger Events: 10 (append-only)
+   [UP] Unreversed Normal Losses: 4
+   [UP] Unreversed Inverted Losses: 4
+   [UP] Last Adjustment: -6.5% (loss #4, inverted: factor 6.5)
+   Inversion for next UP-streak signal: OFF (virtual 50.0% >= OFF boundary 49.0%)
+   >> UP bucket: virtual 50.0% (5W 5L) | threshold 46.0% | inversion OFF
+   >> DOWN bucket: virtual 25.0% (1W 3L) | threshold 46.0% | inversion ON
+   ----------------------------------------------------
+
+
+BIAS RESULT | 19:28:03 | 1HZ100V | Original: DOWN | Start: 1925.51 | End: 1925.45 | Change: -0.06000 | Outcome: CONTINUATION | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 34.8% (8) | Rev 65.2% (15) | Neu 0.0% (0) | N=23  ||  DOWN: Cont 41.7% (10) | Rev 58.3% (14) | Neu 0.0% (0) | N=24
+RUN 0h 02m 56s [0] | 1HZ100V | 1925.45 | DOWN [1]
+RUN 0h 02m 57s [0] | 1HZ100V | 1925.17 | DOWN [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 128.00 USD | step 7 | direct | DOWN-bias N=24 | seg 1 | orig CALL inv YES | [INVERSION DOWN-bucket] orig CALL -> INVERT | virtual 25.0% (1W 3L) | threshold 46.0% | mode ON (virtual <= ON boundary 43.0%) | [LONG-LOSS CHECK] CLS=7 CALL-support=58.3% PUT-support=41.7% N=24 supported=n/a (insufficient directional samples) | Monitoring next 1 ticks
+
+[+] ORDER CONFIRMED | Contract ID: 22261369959 | Balance: 131.75 USD | Buy RTT: 349 ms
+RUN 0h 02m 58s [0] | 1HZ100V | 1925.06 | DOWN [3]
+
+BIAS RESULT | 19:28:06 | 1HZ100V | Original: DOWN | Start: 1925.06 | End: 1925.39 | Change: +0.33000 | Outcome: REVERSAL | Window: 1 ticks
+SESSION BIAS | 1HZ100V | UP: Cont 34.8% (8) | Rev 65.2% (15) | Neu 0.0% (0) | N=23  ||  DOWN: Cont 40.0% (10) | Rev 60.0% (15) | Neu 0.0% (0) | N=25
+RUN 0h 02m 59s [0] | 1HZ100V | 1925.39 | UP   [1]
+RUN 0h 03m 00s [0] | 1HZ100V | 1925.26 | DOWN [1]
+RUN 0h 03m 01s [0] | 1HZ100V | 1925.33 | UP   [1]
+Next stake: 256.00 USD (step 8).
+
+Entry 1925.06 -> Exit 1925.26 | Buy 128.00 | Entry lag: n/a | Look-ahead now: 1
+===========================================❗❗❗❗❗❗❗❗ [CLS 8]
+   TRADE RESOLVED | ID: 22261369959    [URSVD 0]
+   Result: LOST  MXLS8 MXWS3
+   Current P&L: -128.00 USD MXPL 2.91
+   Win rate: 27% 4W 11L     [MINPL -252.09]
+   Segment: UP seg 1 | DOWN seg 1
+   LS 8x1 3x1 | WS 3x1 1x1
+==========================================
+   Min bankroll: 508.09 USD 
+   Net P&L: -252.09 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Streak direction (bucket): DOWN
+   Original signal: CALL
+   Executed signal: PUT
+   Inverted: YES
+   Actual outcome: LOSS
+   [DOWN] Real Win Rate: 40.0% (2W 3L)
+   [DOWN] Virtual Win Rate (ALL): 40.0% (2W 3L)
+   [DOWN] Inverted Trades: 2W 2L
+   [DOWN] Non-Inverted Trades: 0W 1L
+   Cumulative (all directions): 4W 11L
+   [DOWN] Baseline Threshold: 46.0%
+   [DOWN] Active Threshold: 42.5%
+   [DOWN] Threshold Ledger Events: 5 (append-only)
+   [DOWN] Unreversed Normal Losses: 1
+   [DOWN] Unreversed Inverted Losses: 2
+   [DOWN] Last Adjustment: -3.5% (loss #2, inverted: factor 3.5)
+   Inversion for next DOWN-streak signal: ON (hysteresis band; retaining previous mode (ON))
+   >> UP bucket: virtual 50.0% (5W 5L) | threshold 46.0% | inversion OFF
+   >> DOWN bucket: virtual 40.0% (2W 3L) | threshold 42.5% | inversion ON
+   ----------------------------------------------------
+
+RUN 0h 03m 02s [0] | 1HZ100V | 1925.81 | UP   [2] | STREAK 3 REACHED (real 2 + assumed 1) | [ORDER PUT] stake 256.00 USD | step 8 | direct | UP-bias N=23 | seg 1 | orig PUT inv NO | [INVERSION UP-bucket] orig PUT -> KEEP | virtual 50.0% (5W 5L) | threshold 46.0% | mode OFF (virtual >= OFF boundary 49.0%) | [LONG-LOSS CHECK] CLS=8 CALL-support=34.8% PUT-support=65.2% N=23 supported=n/a (insufficient directional samples) | Monitoring next 1 ticks
+
+[!] API error response: Your account balance is insufficient to buy this contract.
+Account blown 💀. Exiting gracefully...
+[PUBLISH] child 'child-1277ee' disconnected (0 left)
+[REGISTRY] 'child-1277ee' unregistered
+PS C:\Users\nickk\dev\a-puppy> 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received | stake 1.00 | trade open
+
+Entry 1964.06 -> Exit 1963.97 | Buy 1.00 | Signal CALL
+===========================================❗ [CLS 1]
+   TRADE RESOLVED | ID: 22306455219    [URSVD 0]
+   Result: LOST  MXLS3 MXWS3
+   Current P&L: -1.00 USD MXPL 11.42
+   Win rate: 50% 15W 15L     [MINPL -4.00]
+   LS 3x1 2x3 1x6 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 12.00 USD 
+   Net P&L: +10.42 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 53.3% (16W 14L) | Real win rate: 50.0% (15W 15L)
+   Inverted trades: 3W 4L | Executed as received: 12W 11L
+   Threshold: 41.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: +3.5% (loss #2, normal: factor 3.5)
+   Next signal: KEEP (virtual 53.3% >= OFF boundary 44.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received | stake 2.00 | trade open
+
+Entry 1963.20 -> Exit 1962.93 | Buy 2.00 | Signal CALL
+===========================================❗❗ [CLS 2]
+   TRADE RESOLVED | ID: 22306465499    [URSVD 0]
+   Result: LOST  MXLS3 MXWS3
+   Current P&L: -2.00 USD MXPL 11.42
+   Win rate: 48% 15W 16L     [MINPL -4.00]
+   LS 3x1 2x4 1x5 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 12.00 USD 
+   Net P&L: +8.42 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 51.6% (16W 15L) | Real win rate: 48.4% (15W 16L)
+   Inverted trades: 3W 4L | Executed as received: 12W 12L
+   Threshold: 46.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: +4.5% (loss #3, normal: factor 4.5)
+   Next signal: KEEP (virtual 51.6% >= OFF boundary 49.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] PUT received | stake 4.00 | trade open
+
+Entry 1962.66 -> Exit 1963.57 | Buy 4.00 | Signal PUT
+===========================================❗❗❗ [CLS 3]
+   TRADE RESOLVED | ID: 22306474279    [URSVD 0]
+   Result: LOST  MXLS3 MXWS3
+   Current P&L: -4.00 USD MXPL 11.42
+   Win rate: 47% 15W 17L     [MINPL -4.00]
+   LS 3x2 2x3 1x5 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 12.00 USD 
+   Net P&L: +4.42 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: PUT | Inverted: NO
+   Virtual win rate: 50.0% (16W 16L) | Real win rate: 46.9% (15W 17L)
+   Inverted trades: 3W 4L | Executed as received: 12W 13L
+   Threshold: 52.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: +6.5% (loss #4, normal: factor 6.5)
+   Next signal: KEEP (hysteresis band 49.5%-55.5%; keeping KEEP)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] PUT received | stake 8.00 | trade open
+
+Entry 1963.58 -> Exit 1964.19 | Buy 8.00 | Signal PUT
+===========================================❗❗❗❗ [CLS 4]
+   TRADE RESOLVED | ID: 22306481099    [URSVD 0]
+   Result: LOST  MXLS4 MXWS3
+   Current P&L: -8.00 USD MXPL 11.42
+   Win rate: 45% 15W 18L     [MINPL -4.00]
+   LS 4x1 3x1 2x3 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 19.58 USD 
+   Net P&L: -3.58 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: PUT | Inverted: NO
+   Virtual win rate: 48.5% (16W 17L) | Real win rate: 45.5% (15W 18L)
+   Inverted trades: 3W 4L | Executed as received: 12W 14L
+   Threshold: 61.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: +8.5% (loss #5, normal: factor 8.5)
+   Next signal: INVERT (virtual 48.5% <= ON boundary 58.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received -> INVERTED to PUT | stake 16.00 | trade open
+
+Entry 1965.24 -> Exit 1966.09 | Buy 16.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗❗❗❗❗ [CLS 5]
+   TRADE RESOLVED | ID: 22306499779    [URSVD 0]
+   Result: LOST  MXLS5 MXWS3
+   Current P&L: -16.00 USD MXPL 11.42
+   Win rate: 44% 15W 19L     [MINPL -19.58]
+   LS 5x1 3x1 2x3 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 51.58 USD 
+   Net P&L: -19.58 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 50.0% (17W 17L) | Real win rate: 44.1% (15W 19L)
+   Inverted trades: 3W 5L | Executed as received: 12W 14L
+   Threshold: 54.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: -6.5% (loss #4, inverted: factor 6.5)
+   Next signal: INVERT (virtual 50.0% <= ON boundary 51.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] PUT received -> INVERTED to CALL | stake 32.00 | trade open
+
+Entry 1965.32 -> Exit 1965.31 | Buy 32.00 | Signal CALL (upstream PUT, INVERTED)
+===========================================❗❗❗❗❗❗ [CLS 6]
+   TRADE RESOLVED | ID: 22306505119    [URSVD 0]
+   Result: LOST  MXLS6 MXWS3
+   Current P&L: -32.00 USD MXPL 11.42
+   Win rate: 43% 15W 20L     [MINPL -51.58]
+   LS 6x1 3x1 2x3 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 115.58 USD 
+   Net P&L: -51.58 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: CALL | Inverted: YES
+   Virtual win rate: 51.4% (18W 17L) | Real win rate: 42.9% (15W 20L)
+   Inverted trades: 3W 6L | Executed as received: 12W 14L
+   Threshold: 46.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: -8.5% (loss #5, inverted: factor 8.5)
+   Next signal: KEEP (virtual 51.4% >= OFF boundary 49.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] PUT received | stake 64.00 | trade open
+
+Entry 1963.32 -> Exit 1963.35 | Buy 64.00 | Signal PUT
+===========================================❗❗❗❗❗❗❗ [CLS 7]
+   TRADE RESOLVED | ID: 22306517419    [URSVD 0]
+   Result: LOST  MXLS7 MXWS3
+   Current P&L: -64.00 USD MXPL 11.42
+   Win rate: 42% 15W 21L     [MINPL -115.58]
+   LS 7x1 3x1 2x3 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 243.58 USD 
+   Net P&L: -115.58 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: PUT | Inverted: NO
+   Virtual win rate: 50.0% (18W 18L) | Real win rate: 41.7% (15W 21L)
+   Inverted trades: 3W 6L | Executed as received: 12W 15L
+   Threshold: 56.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: +10.5% (loss #6, normal: factor 10.5)
+   Next signal: INVERT (virtual 50.0% <= ON boundary 53.5%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] PUT received -> INVERTED to CALL | stake 128.00 | trade open
+
+Entry 1961.84 -> Exit 1961.72 | Buy 128.00 | Signal CALL (upstream PUT, INVERTED)
+===========================================❗❗❗❗❗❗❗❗ [CLS 8]
+   TRADE RESOLVED | ID: 22306524479    [URSVD 0]
+   Result: LOST  MXLS8 MXWS3
+   Current P&L: -128.00 USD MXPL 11.42
+   Win rate: 41% 15W 22L     [MINPL -243.58]
+   LS 8x1 3x1 2x3 | WS 3x1 2x3 1x6
+==========================================
+   Min bankroll: 499.58 USD 
+   Net P&L: -243.58 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: CALL | Inverted: YES
+   Virtual win rate: 51.4% (19W 18L) | Real win rate: 40.5% (15W 22L)
+   Inverted trades: 3W 7L | Executed as received: 12W 15L
+   Threshold: 46.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: -10.5% (loss #6, inverted: factor 10.5)
+   Next signal: KEEP (virtual 51.4% >= OFF boundary 49.0%)
+   ----------------------------------------------------
+
+
+   Entry 2056.40 -> Exit 2055.69 | Buy 1.00 | Signal CALL
+===========================================❗ [CLS 1]
+   TRADE RESOLVED | ID: 22462497719    [URSVD 0]
+   Result: LOST  MXLS2 MXWS2
+   Current P&L: -1.00 USD MXPL 5.61
+   Win rate: 50% 7W 7L     [MINPL -1.20]
+   LS 2x1 1x5 | WS 2x1 1x5
+==========================================
+   Min bankroll: 5.20 USD 
+   Net P&L: +4.61 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 50.0% (7W 7L) | Real win rate: 50.0% (7W 7L)
+   Inverted trades: 0W 0L | Executed as received: 7W 7L
+   Threshold: 52.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: +3.5% (loss #2, normal: factor 3.5)
+   Next signal: KEEP (hysteresis band 49.5%-55.5%; keeping KEEP)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received | stake 2.00 | trade open
+
+Entry 2054.23 -> Exit 2053.88 | Buy 2.00 | Signal CALL
+===========================================❗❗ [CLS 2]
+   TRADE RESOLVED | ID: 22462509059    [URSVD 0]
+   Result: LOST  MXLS2 MXWS2
+   Current P&L: -2.00 USD MXPL 5.61
+   Win rate: 47% 7W 8L     [MINPL -1.20]
+   LS 2x2 1x4 | WS 2x1 1x5
+==========================================
+   Min bankroll: 5.20 USD 
+   Net P&L: +2.61 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 46.7% (7W 8L) | Real win rate: 46.7% (7W 8L)
+   Inverted trades: 0W 0L | Executed as received: 7W 8L
+   Threshold: 57.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: +4.5% (loss #3, normal: factor 4.5)
+   Next signal: INVERT (virtual 46.7% <= ON boundary 54.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received -> INVERTED to PUT | stake 4.00 | trade open
+
+Entry 2054.13 -> Exit 2054.28 | Buy 4.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗❗❗ [CLS 3]
+   TRADE RESOLVED | ID: 22462519339    [URSVD 0]
+   Result: LOST  MXLS3 MXWS2
+   Current P&L: -4.00 USD MXPL 5.61
+   Win rate: 44% 7W 9L     [MINPL -1.39]
+   LS 3x1 2x1 1x4 | WS 2x1 1x5
+==========================================
+   Min bankroll: 9.39 USD 
+   Net P&L: -1.39 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 50.0% (8W 8L) | Real win rate: 43.8% (7W 9L)
+   Inverted trades: 0W 1L | Executed as received: 7W 8L
+   Threshold: 54.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: -3.0% (loss #1, inverted: factor 3)
+   Next signal: INVERT (virtual 50.0% <= ON boundary 51.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received -> INVERTED to PUT | stake 8.00 | trade open
+
+Entry 2054.37 -> Exit 2055.04 | Buy 8.00 | Signal PUT (upstream CALL, INVERTED)
+===========================================❗❗❗❗ [CLS 4]
+   TRADE RESOLVED | ID: 22462526399    [URSVD 0]
+   Result: LOST  MXLS4 MXWS2
+   Current P&L: -8.00 USD MXPL 5.61
+   Win rate: 41% 7W 10L     [MINPL -9.39]
+   LS 4x1 2x1 1x4 | WS 2x1 1x5
+==========================================
+   Min bankroll: 25.39 USD 
+   Net P&L: -9.39 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: PUT | Inverted: YES
+   Virtual win rate: 52.9% (9W 8L) | Real win rate: 41.2% (7W 10L)
+   Inverted trades: 0W 2L | Executed as received: 7W 8L
+   Threshold: 50.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: -3.5% (loss #2, inverted: factor 3.5)
+   Next signal: INVERT (hysteresis band 47.5%-53.5%; keeping INVERT)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] PUT received -> INVERTED to CALL | stake 16.00 | trade open
+
+Entry 2054.16 -> Exit 2053.50 | Buy 16.00 | Signal CALL (upstream PUT, INVERTED)
+===========================================❗❗❗❗❗ [CLS 5]
+   TRADE RESOLVED | ID: 22462537279    [URSVD 0]
+   Result: LOST  MXLS5 MXWS2
+   Current P&L: -16.00 USD MXPL 5.61
+   Win rate: 39% 7W 11L     [MINPL -25.39]
+   LS 5x1 2x1 1x4 | WS 2x1 1x5
+==========================================
+   Min bankroll: 57.39 USD 
+   Net P&L: -25.39 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: PUT | Executed: CALL | Inverted: YES
+   Virtual win rate: 55.6% (10W 8L) | Real win rate: 38.9% (7W 11L)
+   Inverted trades: 0W 3L | Executed as received: 7W 8L
+   Threshold: 46.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: -4.5% (loss #3, inverted: factor 4.5)
+   Next signal: KEEP (virtual 55.6% >= OFF boundary 49.0%)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received | stake 32.00 | trade open
+
+Entry 2052.29 -> Exit 2051.67 | Buy 32.00 | Signal CALL
+===========================================❗❗❗❗❗❗ [CLS 6]
+   TRADE RESOLVED | ID: 22462551379    [URSVD 0]
+   Result: LOST  MXLS6 MXWS2
+   Current P&L: -32.00 USD MXPL 5.61
+   Win rate: 37% 7W 12L     [MINPL -57.39]
+   LS 6x1 2x1 1x4 | WS 2x1 1x5
+==========================================
+   Min bankroll: 121.39 USD 
+   Net P&L: -57.39 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 52.6% (10W 9L) | Real win rate: 36.8% (7W 12L)
+   Inverted trades: 0W 3L | Executed as received: 7W 9L
+   Threshold: 52.5% (base 46.0%) | Gap: 3pp
+   Last adjustment: +6.5% (loss #4, normal: factor 6.5)
+   Next signal: KEEP (hysteresis band 49.5%-55.5%; keeping KEEP)
+   ----------------------------------------------------
+
+[Upstream Active] Waiting for signal...
+[Upstream parent] CALL received | stake 64.00 | trade open
+
+Entry 2051.09 -> Exit 2050.61 | Buy 64.00 | Signal CALL
+===========================================❗❗❗❗❗❗❗ [CLS 7]
+   TRADE RESOLVED | ID: 22462568819    [URSVD 0]
+   Result: LOST  MXLS7 MXWS2
+   Current P&L: -64.00 USD MXPL 5.61
+   Win rate: 35% 7W 13L     [MINPL -121.39]
+   LS 7x1 2x1 1x4 | WS 2x1 1x5
+==========================================
+   Min bankroll: 249.39 USD 
+   Net P&L: -121.39 USD     [TGTPL ⏰]
+==========================================
+   ---------------- ADAPTIVE INVERSION ----------------
+   Upstream signal: CALL | Executed: CALL | Inverted: NO
+   Virtual win rate: 50.0% (10W 10L) | Real win rate: 35.0% (7W 13L)
+   Inverted trades: 0W 3L | Executed as received: 7W 10L
+   Threshold: 61.0% (base 46.0%) | Gap: 3pp
+   Last adjustment: +8.5% (loss #5, normal: factor 8.5)
+   Next signal: INVERT (virtual 50.0% <= ON boundary 58.0%)
+   ----------------------------------------------------
+
