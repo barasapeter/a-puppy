@@ -20,8 +20,9 @@ number of children or to the depth of the chain.
 * FRESH SESSION: every start is a clean slate. P&L, stake, streaks, inversion
   state and take-profit live only inside this process; nothing is shared with
   any other node and nothing is saved to disk.
-* TAKE PROFIT: each child has its own TP. When its net P&L reaches it, that child
-  stops and leaves the ladder; the parent and the other children keep running.
+* TAKE PROFIT: each child has its own TP, asked for when you start it. When its
+  net P&L reaches it, that child stops and leaves the ladder; the parent and the
+  other children keep running. A blank answer means no take profit.
   (Its subscribers wait for it; start a child with the same name to resume.)
 * ADAPTIVE INVERSION: the child tracks a "virtual win rate" (how its source's
   signals would have done if executed as received) and inverts the signal while
@@ -42,7 +43,9 @@ COMMAND-LINE ARGUMENTS  (all optional)
                      "parent" is reserved). Other children use it to subscribe.
                      Default: $CHILD_NAME, else you are asked, else random "child-xxxx".
     TP               Take profit in USD: the child stops once its own net P&L
-                     reaches it. Default: $CHILD_TP, otherwise 666615.
+                     reaches it. Default: $CHILD_TP, else you are asked when you
+                     start interactively (blank = no take profit), else no take
+                     profit. Use "none" to say so explicitly.
     -s, --source S   The node to subscribe to: "parent" or the name of a running
                      child. Default: $CHILD_SOURCE, else the list of active nodes is
                      shown and you are asked to pick one.
@@ -74,10 +77,12 @@ COMMAND-LINE ARGUMENTS  (all optional)
           [1] copy      execute the exact signals
           [2] adaptive  adaptive inversion of the signals (default)
         Enter 1 or 2 [2]:
+        Take profit: this child stops when its own net P&L reaches it.
+        Enter the take profit in USD (blank = no take profit):
 
 ENVIRONMENT VARIABLES  (all optional)
     CHILD_NAME           Same as NAME    (the command-line argument wins).
-    CHILD_TP             Same as TP      (the command-line argument wins).
+    CHILD_TP             Same as TP: a number, or "none" (the command-line argument wins).
     CHILD_SOURCE         Same as --source (the command-line argument wins).
     CHILD_STAKE_MODE     "martingale" (default) or "fixed".
     CHILD_MODE           Same as --mode  (the command-line argument wins).
@@ -139,10 +144,24 @@ except ImportError:
 # These three are finalised in main() from the command line / environment.
 NAME = os.environ.get("CHILD_NAME") or ""
 SOURCE = os.environ.get("CHILD_SOURCE") or ""
-try:
-    TARGET_PL = float(os.environ.get("CHILD_TP", 666615.0))  # this child's take profit
-except ValueError:
-    sys.exit("Invalid CHILD_TP (must be a number).")
+def parse_tp(raw):
+    """A take-profit value in USD: a positive number (a leading '$' or '+' is
+    accepted), or "none" / "off" / "no" for no take profit (returns None)."""
+    text = str(raw).strip().lower()
+    if text in ("none", "off", "no"):
+        return None
+    value = float(text.lstrip("+$").replace(",", ""))
+    if not (value > 0):
+        raise ValueError("take profit must be positive")
+    return value
+
+
+TARGET_PL = None  # this child's take profit in USD; None = no take profit
+if os.environ.get("CHILD_TP") is not None:
+    try:
+        TARGET_PL = parse_tp(os.environ["CHILD_TP"])
+    except ValueError:
+        sys.exit('Invalid CHILD_TP (a positive number, or "none").')
 
 PARENT_URL = "ws://127.0.0.1:8765"  # the parent: node "parent", hosts the ladder
 FEED_TOKEN = "change-me"  # must match the parent's PUBLISH_TOKEN ("" if none)
@@ -237,7 +256,7 @@ REQ_BUY, REQ_POC, REQ_POC_QUERY = 6005, 6007, 6008
 
 if STAKE_MODE not in ("martingale", "fixed"):
     raise ValueError('STAKE_MODE must be "martingale" or "fixed"')
-if TARGET_PL <= 0:
+if TARGET_PL is not None and TARGET_PL <= 0:
     raise ValueError("take profit (TP) must be positive")
 if not (0.0 <= THRESHOLD_MIN <= INVERSION_THRESHOLD <= THRESHOLD_MAX <= 100.0):
     raise ValueError(
@@ -591,7 +610,9 @@ class Reporter:
         win_rate = c.wins / decided * 100 if decided else 0
 
         target_status = (
-            f"✅ [1] [BSKT {c.net_pl:.2f} USD]" if c.tp_reached else "⏰"
+            f"✅ [1] [BSKT {c.net_pl:.2f} USD]"
+            if c.tp_reached
+            else ("⏰" if TARGET_PL is not None else "none")
         )
         emoji = "❗" * c.loss_streak if status == "lost" else "🏆" * c.win_streak
         emoji += (
@@ -708,6 +729,23 @@ def choose_source(nodes):
         if raw.isdigit() and int(raw) < len(nodes):
             return nodes[int(raw)]["name"]
         print(f"  '{raw}' is not an active node; try again.")
+
+
+def choose_tp():
+    """Ask for this child's take profit in USD (blank = no take profit)."""
+    print("Take profit: this child stops when its own net P&L reaches it.")
+    while True:
+        try:
+            raw = input("Enter the take profit in USD (blank = no take profit): ").strip()
+        except EOFError:
+            print("(no input available: no take profit)")
+            return None
+        if not raw:
+            return None
+        try:
+            return parse_tp(raw)
+        except ValueError:
+            print(f"  '{raw}' is not valid; enter a positive number such as 25 (or leave it blank).")
 
 
 def choose_mode(source):
@@ -1076,7 +1114,7 @@ class Child:
             if INVERSION_ENABLED:  # the child's own result moves its own threshold
                 self.inversion.record_result(order, status)
 
-            self.tp_reached = self.net_pl >= TARGET_PL
+            self.tp_reached = TARGET_PL is not None and self.net_pl >= TARGET_PL
             self.reporter.resolved(poc, cid, status, profit, order)
 
             if self.tp_reached:
@@ -1303,7 +1341,8 @@ class Child:
             f"chain: {' -> '.join(reply['path'])}"
         )
         print(
-            f"FRESH SESSION | STAKE_MODE={STAKE_MODE} | TP=+{TARGET_PL:.2f} USD | "
+            f"FRESH SESSION | STAKE_MODE={STAKE_MODE} | "
+            f"TP={'none' if TARGET_PL is None else f'+{TARGET_PL:.2f} USD'} | "
             f"ACCOUNT={CHILD_ACCOUNT_TYPE}"
         )
         print(
@@ -1372,14 +1411,12 @@ async def amain(args):
         print_ladder(nodes)
         return
 
-    tp_raw = args.tp if args.tp is not None else os.environ.get("CHILD_TP")
-    if tp_raw is not None:
+    tp_given = args.tp is not None or os.environ.get("CHILD_TP") is not None
+    if args.tp is not None:  # the command line wins over $CHILD_TP
         try:
-            TARGET_PL = float(tp_raw)
+            TARGET_PL = parse_tp(args.tp)
         except ValueError:
-            sys.exit("Invalid TP (must be a number).")
-    if TARGET_PL <= 0:
-        sys.exit("TP must be positive.")
+            sys.exit('Invalid TP (a positive number, or "none").')
 
     name = args.name or os.environ.get("CHILD_NAME") or ""
     if not name and sys.stdin.isatty():
@@ -1417,6 +1454,13 @@ async def amain(args):
         else:
             mode = "adaptive"
     INVERSION_ENABLED = mode == "adaptive"
+
+    # take profit: asked for when starting interactively (no hardcoded default)
+    if not tp_given:
+        if sys.stdin.isatty() or asked_source:
+            TARGET_PL = await asyncio.to_thread(choose_tp)
+        else:
+            TARGET_PL = None
 
     print(
         f"Subscribing to '{source}' (step {step}); this child will be step {step + 1}. "
