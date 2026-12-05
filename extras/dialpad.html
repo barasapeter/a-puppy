@@ -1,0 +1,351 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Responsive Dial Pad</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --body-bg: #f2f3f7;
+    --phone-bg: #ffffff;
+    --phone-shadow: 0 15px 50px #0002;
+    --heading-color: #17181c;
+    --display-bg: #f4f5f8;
+    --display-border: #dfe1e8;
+    --display-color: #17181c;
+    --key-bg: #e8eaf0;
+    --key-color: #17181c;
+    --key-active: #d2d5df;
+    --small-color: #777b88;
+    --delete-bg: #e3e5eb;
+    --delete-color: #252730;
+    --call-bg: #19c768;
+    --call-hover: #13aa57;
+    --accent: #19c768;
+}
+
+body[data-theme="dark"] {
+    --body-bg: #101114;
+    --phone-bg: #191a20;
+    --phone-shadow: 0 15px 50px #0008;
+    --heading-color: #ffffff;
+    --display-bg: #22242b;
+    --display-border: #343640;
+    --display-color: #ffffff;
+    --key-bg: #30323b;
+    --key-color: #ffffff;
+    --key-active: #50535f;
+    --small-color: #aaaaaa;
+    --delete-bg: #383a43;
+    --delete-color: #ffffff;
+    --call-bg: #19c768;
+    --call-hover: #13aa57;
+    --accent: #19c768;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--body-bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Arial, sans-serif;
+    color: var(--heading-color);
+    padding: 16px;
+    transition: background .2s, color .2s;
+}
+
+.phone {
+    width: min(100%, 440px);
+    padding: clamp(16px, 5vw, 30px) clamp(14px, 5vw, 25px);
+    background: var(--phone-bg);
+    border-radius: clamp(18px, 5vw, 30px);
+    box-shadow: var(--phone-shadow);
+    transition: background .2s;
+}
+
+h2 {
+    text-align: center;
+    margin: 0 0 clamp(14px, 4vw, 25px);
+    font-size: clamp(20px, 5vw, 25px);
+    color: var(--heading-color);
+}
+
+#display {
+    display: block;
+    width: 100%;
+    height: clamp(65px, 13vw, 85px);
+    background: var(--display-bg);
+    border: 2px solid var(--display-border);
+    border-radius: 15px;
+    color: var(--display-color);
+    font-size: clamp(24px, 7vw, 34px);
+    text-align: center;
+    outline: none;
+    margin-bottom: clamp(14px, 4vw, 25px);
+    padding: 10px;
+    caret-color: var(--accent);
+    min-width: 0;
+}
+
+#display:focus {
+    border-color: var(--accent);
+}
+
+#display::placeholder {
+    color: var(--small-color);
+}
+
+.dialpad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, 3vw, 15px);
+}
+
+.key {
+    height: clamp(65px, 18vw, 85px);
+    min-width: 0;
+    border: none;
+    border-radius: clamp(12px, 4vw, 18px);
+    background: var(--key-bg);
+    color: var(--key-color);
+    font-size: clamp(27px, 8vw, 34px);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .15s;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.key:active {
+    background: var(--key-active);
+    transform: scale(.94);
+}
+
+.key small {
+    display: block;
+    font-size: clamp(9px, 2.5vw, 11px);
+    letter-spacing: 3px;
+    margin-top: 3px;
+    color: var(--small-color);
+}
+
+.actions {
+    display: flex;
+    gap: clamp(8px, 3vw, 15px);
+    margin-top: clamp(14px, 4vw, 22px);
+}
+
+.action {
+    height: clamp(60px, 16vw, 75px);
+    border: none;
+    border-radius: 18px;
+    font-size: clamp(18px, 5vw, 22px);
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.delete {
+    width: 25%;
+    flex-shrink: 0;
+    background: var(--delete-bg);
+    color: var(--delete-color);
+    font-size: clamp(22px, 6vw, 25px);
+}
+
+.call {
+    flex: 1;
+    min-width: 0;
+    background: var(--call-bg);
+    color: white;
+}
+
+.call:hover {
+    background: var(--call-hover);
+}
+
+button {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@media (max-width: 360px) {
+    body {
+        padding: 8px;
+    }
+
+    .phone {
+        padding: 15px 12px;
+    }
+
+    .dialpad {
+        gap: 8px;
+    }
+
+    .key {
+        height: 66px;
+    }
+}
+
+@media (max-height: 650px) and (orientation: landscape) {
+    body {
+        align-items: flex-start;
+        padding: 8px;
+    }
+
+    .phone {
+        width: min(100%, 500px);
+        padding: 12px;
+    }
+
+    h2 {
+        margin-bottom: 8px;
+        font-size: 18px;
+    }
+
+    #display {
+        height: 48px;
+        margin-bottom: 10px;
+        font-size: 24px;
+    }
+
+    .dialpad {
+        gap: 7px;
+    }
+
+    .key {
+        height: clamp(42px, 10vh, 55px);
+        font-size: 24px;
+    }
+
+    .key small {
+        font-size: 8px;
+        margin-top: 0;
+    }
+
+    .actions {
+        margin-top: 10px;
+        gap: 8px;
+    }
+
+    .action {
+        height: 48px;
+    }
+}
+
+@media (min-width: 700px) {
+    .phone {
+        width: 440px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="phone">
+    <h2>PHONE</h2>
+
+    <input id="display" type="tel" placeholder="Enter number" autocomplete="off">
+
+    <div class="dialpad">
+        <button class="key" onclick="add('1')">1</button>
+        <button class="key" onclick="add('2')">2<small>ABC</small></button>
+        <button class="key" onclick="add('3')">3<small>DEF</small></button>
+        <button class="key" onclick="add('4')">4<small>GHI</small></button>
+        <button class="key" onclick="add('5')">5<small>JKL</small></button>
+        <button class="key" onclick="add('6')">6<small>MNO</small></button>
+        <button class="key" onclick="add('7')">7<small>PQRS</small></button>
+        <button class="key" onclick="add('8')">8<small>TUV</small></button>
+        <button class="key" onclick="add('9')">9<small>WXYZ</small></button>
+        <button class="key" onclick="add('*')">*</button>
+        <button class="key" onclick="add('0')">0<small>+</small></button>
+        <button class="key" onclick="add('#')">#</button>
+    </div>
+
+    <div class="actions">
+        <button class="action delete" onclick="removeLast()">⌫</button>
+        <button class="action call" onclick="makeCall()">☎ Send Prompt</button>
+    </div>
+</div>
+
+<script>
+const DEFAULT_THEME = "light";
+
+const display = document.getElementById('display');
+
+function setTheme(theme) {
+    document.body.dataset.theme = theme;
+}
+
+setTheme(DEFAULT_THEME);
+
+function add(value) {
+    const start = display.selectionStart;
+    const end = display.selectionEnd;
+    const current = display.value;
+
+    display.value =
+        current.slice(0, start) +
+        value +
+        current.slice(end);
+
+    const newPosition = start + value.length;
+
+    display.focus();
+    display.setSelectionRange(newPosition, newPosition);
+}
+
+function removeLast() {
+    const start = display.selectionStart;
+    const end = display.selectionEnd;
+    const current = display.value;
+
+    if (start !== end) {
+        display.value =
+            current.slice(0, start) +
+            current.slice(end);
+
+        display.focus();
+        display.setSelectionRange(start, start);
+        return;
+    }
+
+    if (start > 0) {
+        display.value =
+            current.slice(0, start - 1) +
+            current.slice(end);
+
+        display.focus();
+        display.setSelectionRange(start - 1, start - 1);
+    }
+}
+
+function makeCall() {
+    const number = display.value.trim();
+
+    if (!number) {
+        alert('Please enter a phone number first!');
+        return;
+    }
+
+    window.location.href = 'tel:' + number;
+}
+
+display.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        makeCall();
+    }
+});
+</script>
+
+</body>
+</html>
