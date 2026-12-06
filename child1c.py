@@ -1,111 +1,3 @@
-"""
-Deriv CHILD bot, a link in a chain of bots.
-
-    parent -> child1 -> child2 -> child3 -> ...      (arrows point to the consumer)
-
-A child subscribes to ONE source (the parent bot or any running child), executes
-every signal it receives on its own Deriv connection, and broadcasts what it
-executed so that further children can subscribe to it. There is no limit to the
-number of children or to the depth of the chain.
-
-* LADDER: every node has a step: the parent is step 0 and a child is its
-  source's step + 1. The parent keeps the live list of nodes. When you start a
-  child it shows that list, with each node's complete chain, and asks which
-  node to subscribe to.
-* SIGNALS ONLY: a child sees only the FINAL signal (CALL / PUT + symbol) of its
-  source. It knows nothing about how the parent (or any other node) produced it.
-* BROADCAST: a child broadcasts the signal it EXECUTED (after its own inversion),
-  so a subscriber copies what its source really did. Signals a child skips
-  (its previous trade is still open) are not broadcast.
-* FRESH SESSION: every start is a clean slate. P&L, stake, streaks, inversion
-  state and take-profit live only inside this process; nothing is shared with
-  any other node and nothing is saved to disk.
-* TAKE PROFIT: each child has its own TP, asked for when you start it. When its
-  net P&L reaches it, that child stops and leaves the ladder; the parent and the
-  other children keep running. A blank answer means no take profit.
-  (Its subscribers wait for it; start a child with the same name to resume.)
-* ADAPTIVE INVERSION: the child tracks a "virtual win rate" (how its source's
-  signals would have done if executed as received) and inverts the signal while
-  that rate is below an adaptive threshold. The hysteresis gap and the threshold
-  steps are dynamic (they follow the noise in the rate, the loss run and how
-  often the mode has been flipping) so it reacts to real shifts without
-  flip-flopping. The child only ever sees the final CALL / PUT.
-* REPORTING: one compact report per resolved trade, plus a one-line status such
-  as "[Parent Active] Waiting for signal...".
-
-USAGE
-    python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive]
-    python child_bot.py --list
-    python child_bot.py --help
-
-COMMAND-LINE ARGUMENTS  (all optional)
-    NAME             Name of this child (letters, digits, "-" and "_", up to 24;
-                     "parent" is reserved). Other children use it to subscribe.
-                     Default: $CHILD_NAME, else you are asked, else random "child-xxxx".
-    TP               Take profit in USD: the child stops once its own net P&L
-                     reaches it. Default: $CHILD_TP, else you are asked when you
-                     start interactively (blank = no take profit), else no take
-                     profit. Use "none" to say so explicitly.
-    -s, --source S   The node to subscribe to: "parent" or the name of a running
-                     child. Default: $CHILD_SOURCE, else the list of active nodes is
-                     shown and you are asked to pick one.
-    -m, --mode M     How to handle the signals of the source:
-                       copy      execute the exact signals (no inversion)
-                       adaptive  adaptive inversion: invert the signals while
-                                 they are underperforming (see ADAPTIVE INVERSION)
-                     Default: $CHILD_MODE, else asked when you start interactively,
-                     else "adaptive".
-    -l, --list       Print the active nodes with their chains and exit.
-    -h, --help       Show this help and exit.
-
-    Examples
-        python child_bot.py                          asks for a name and a source
-        python child_bot.py child1 --source parent   child1 follows the parent
-        python child_bot.py child2 -s child1         child2 follows child1
-        python child_bot.py child3 25 -s child2      child3 follows child2, stops at +25 USD
-        python child_bot.py c4 -s child3 -m copy     c4 copies child3's exact signals
-        python child_bot.py c5 -s child3 -m adaptive c5 adaptively inverts child3's signals
-        python child_bot.py --list                   show the ladder
-
-    What starting a child looks like
-        The following is a list of active nodes (arrows point to the consumer):
-          [0] parent   step 0   parent
-          [1] child1   step 1   parent -> child1
-          [2] child2   step 2   parent -> child1 -> child2
-        Enter the node you would like to subscribe to (name or number) [parent]:
-        How should this child handle the signals from 'child1'?
-          [1] copy      execute the exact signals
-          [2] adaptive  adaptive inversion of the signals (default)
-        Enter 1 or 2 [2]:
-        Take profit: this child stops when its own net P&L reaches it.
-        Enter the take profit in USD (blank = no take profit):
-
-ENVIRONMENT VARIABLES  (all optional)
-    CHILD_NAME           Same as NAME    (the command-line argument wins).
-    CHILD_TP             Same as TP: a number, or "none" (the command-line argument wins).
-    CHILD_SOURCE         Same as --source (the command-line argument wins).
-    CHILD_STAKE_MODE     "martingale" (default) or "fixed".
-    CHILD_MODE           Same as --mode  (the command-line argument wins).
-    CHILD_INVERSION      Older switch: "off" = copy, "on" = adaptive (used only
-                         when neither --mode nor CHILD_MODE is given).
-    CHILD_THRESHOLD      Base inversion threshold in percent (default 46).
-    CHILD_ACCOUNT_TYPE   Account type passed to auth.get_ws_url (default "demo").
-    DERIV_CHILD_WS_URL   Full Deriv WebSocket URL. Overrides get_ws_url, so a
-                         child can trade on a different account / token.
-
-    Setting them on Windows
-        cmd:         set CHILD_STAKE_MODE=fixed
-                     python child_bot.py child2 -s child1
-        PowerShell:  $env:CHILD_STAKE_MODE = "fixed"; python child_bot.py child2 -s child1
-
-Everything else (parent URL and feed token, stake sizes, martingale, the
-inversion tuning) is a constant in the CONFIGURATION section of this file. The
-feed token must match the parent's PUBLISH_TOKEN and is shared by all nodes.
-
-Start order: the parent first (it hosts the ladder), then the children, each in
-its own terminal. A child can only subscribe to a node that is already running.
-"""
-
 import argparse
 import asyncio
 import json
@@ -115,6 +7,7 @@ import re
 import sys
 import time
 import uuid
+from collections import deque
 
 for _stream in (sys.stdout, sys.stderr):
     try:
@@ -122,11 +15,45 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:
         pass
 
+import requests
+
+
+def load_secrets():
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv()
+        return
+    except ImportError:
+        pass
+    path = os.path.join(os.getcwd(), ".env")
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key.startswith("export "):
+                key = key[7:].strip()
+            value = value.strip().strip("'\"")
+            os.environ.setdefault(key, value)
+
+
+load_secrets()
+PAT_TOKEN = os.environ.get("CHILD_PAT_TOKEN") or os.environ.get("PAT_TOKEN")
+APP_ID = os.environ.get("CHILD_APP_ID") or os.environ.get("APP_ID")
+DEMO_ACCOUNT_ID = (
+    os.environ.get("CHILD_DEMO_ACCOUNT_ID") or os.environ.get("DEMO_ACCOUNT_ID") or None
+)
+
 import websockets
 
 from auth import get_ws_url
 
-try:  # optional speed-up: pip install orjson
+try:
     import orjson
 
     loads = orjson.loads
@@ -138,15 +65,10 @@ except ImportError:
     loads = json.loads
     dumps = json.dumps
 
-# --------------------------------------------------------------------------- #
-# Configuration
-# --------------------------------------------------------------------------- #
-# These three are finalised in main() from the command line / environment.
+
 NAME = os.environ.get("CHILD_NAME") or ""
 SOURCE = os.environ.get("CHILD_SOURCE") or ""
 def parse_tp(raw):
-    """A take-profit value in USD: a positive number (a leading '$' or '+' is
-    accepted), or "none" / "off" / "no" for no take profit (returns None)."""
     text = str(raw).strip().lower()
     if text in ("none", "off", "no"):
         return None
@@ -156,84 +78,72 @@ def parse_tp(raw):
     return value
 
 
-TARGET_PL = None  # this child's take profit in USD; None = no take profit
+TARGET_PL = None
 if os.environ.get("CHILD_TP") is not None:
     try:
         TARGET_PL = parse_tp(os.environ["CHILD_TP"])
     except ValueError:
         sys.exit('Invalid CHILD_TP (a positive number, or "none").')
 
-PARENT_URL = "ws://127.0.0.1:8765"  # the parent: node "parent", hosts the ladder
-FEED_TOKEN = "change-me"  # must match the parent's PUBLISH_TOKEN ("" if none)
-FEED_BIND_HOST = "127.0.0.1"  # where THIS child's own feed listens ("0.0.0.0" = LAN)
-FEED_ADVERTISE_HOST = "127.0.0.1"  # the address other nodes use to reach this feed
+PARENT_URL = "ws://127.0.0.1:8765"
+FEED_TOKEN = "change-me"
+FEED_BIND_HOST = "127.0.0.1"
+FEED_ADVERTISE_HOST = "127.0.0.1"
+EXTRA_REGISTRY_URLS = [
+    u.strip() for u in os.environ.get("EXTRA_PARENT_URLS", "").split(",") if u.strip()
+]
+RESET_BASE_URL = "https://api.derivws.com/trading/v1/options"
+TRADE_HISTORY_SIZE = 100
+BEST_WINDOW = 20
+BEST_MIN_TRADES = 5
+BEST_MIN_EDGE = 2.0
+BEST_SWITCH_MARGIN = 2.0
+BEST_SCAN_S = 3.0
+MODES = ("copy", "adaptive", "best")
+MODE = "adaptive"
+PARENT_NAME = "parent"
 
-# Which Deriv account the child trades on. By default this calls the same
-# auth.get_ws_url as the parent with this account_type. If your second account
-# needs a different token, set the full URL in the DERIV_CHILD_WS_URL
-# environment variable instead (it overrides get_ws_url).
+
 CHILD_ACCOUNT_TYPE = os.environ.get("CHILD_ACCOUNT_TYPE", "demo")
 CHILD_WS_URL = os.environ.get("DERIV_CHILD_WS_URL")
 CURRENCY = "USD"
 
-# Stake (override per child: CHILD_STAKE_MODE=fixed python child_bot.py):
-#   "martingale" = the child's own martingale + recovery on ITS OWN results
-#   "fixed"      = FIXED_STAKE on every trade
+
 STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1.0
 MIN_STAKE = 1.0
 MAX_STAKE = 1500.0
 
-# [MARTINGALE] used when STAKE_MODE == "martingale"
+
 BASE_STAKE = 1
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 RECOVERY_ENABLED = True
 
-MAX_SESSION_LOSS = None  # e.g. 300.0: stop this child once its net P&L <= -300
-MAX_EVENT_AGE_S = 5.0  # ignore signals older than this (None = off);
-#                       needs synced clocks if the parent is on another machine
-BUSY_TIMEOUT_S = 30.0  # unresolved contract: query its status, then give up
+MAX_SESSION_LOSS = None
+MAX_EVENT_AGE_S = 5.0
 
-# [INVERSION] adaptive inversion of the parent's final signal.
-#   virtual win rate = how the parent's ORIGINAL signals would have done:
-#     executed as received + won  -> virtual win     executed as received + lost -> virtual loss
-#     inverted by the child + won -> virtual LOSS    inverted by the child + lost -> virtual WIN
-#   (the real win rate ignores inversion entirely)
-#   The child inverts the next signal when the virtual win rate is at or below
-#   (threshold - gap), and goes back to executing it as received when it is at
-#   or above (threshold + gap). Inside that band it keeps its previous mode.
+BUSY_TIMEOUT_S = 30.0
+
+
 INVERSION_ENABLED = os.environ.get("CHILD_INVERSION", "on").strip().lower() not in (
     "off", "0", "false", "no",
 )
 try:
-    INVERSION_THRESHOLD = float(os.environ.get("CHILD_THRESHOLD", 46.0))  # base, %
+    INVERSION_THRESHOLD = float(os.environ.get("CHILD_THRESHOLD", 46.0))
 except ValueError:
     sys.exit("Invalid CHILD_THRESHOLD (must be a number between 0 and 100).")
-# --- dynamic hysteresis gap (percentage points either side of the threshold) ---
-# gap = (statistical noise of the virtual win rate) x (flip-flop damping):
-#   * noise part: HYSTERESIS_Z standard errors of a win rate near 50% measured on
-#     n samples -> wide while the rate is still noisy, narrow once evidence has
-#     accumulated (clamped to GAP_MIN..GAP_MAX);
-#   * damping: every recent mode flip widens it by FLIP_GAP_BOOST (up to GAP_CAP),
-#     so a market that keeps flipping the mode makes the next flip harder.
+
+
 HYSTERESIS_Z = 1.0
 HYSTERESIS_GAP_MIN = 2.0
 HYSTERESIS_GAP_MAX = 10.0
 HYSTERESIS_GAP_CAP = 15.0
 FLIP_GAP_BOOST = 1.0
-FLIP_DECAY = 0.97  # memory of recent flips; decays on every resolved trade
-# --- dynamic threshold factors ---
-# Every real loss moves the threshold (up if the trade was NOT inverted, down if
-# it WAS) by just enough to flip the mode after about `target` outstanding
-# losses of that type in a row. The size is measured from where the virtual rate
-# and the gap currently sit, so it is gentle when a flip is already near and
-# larger when it is far, and always inside FACTOR_MIN..FACTOR_MAX. The target is
-# STREAK_TARGET_BASE, plus 1 per CONVICTION_PP points the virtual rate backs the
-# CURRENT mode (strong evidence -> be more stubborn), plus FLIP_STREAK_BOOST per
-# recent flip (a flip-happy market -> be more stubborn), capped at TARGET_MAX.
-# Every win reverses the matching earlier loss exactly.
-SMOOTH_PRIOR = 4  # pseudo-trades at 50% blended into the DECISION rate
+FLIP_DECAY = 0.97
+
+
+SMOOTH_PRIOR = 4
 STREAK_TARGET_BASE = 3.0
 STREAK_TARGET_MAX = 8.0
 CONVICTION_PP = 6.0
@@ -241,11 +151,8 @@ FLIP_STREAK_BOOST = 1.0
 FACTOR_MIN = 1.0
 FACTOR_MAX = 12.0
 FACTOR_EPS = 0.05
-# --- streak breaker (backstop) ---
-# After START straight real losses the NEXT signal is forced to the opposite mode
-# (invert <-> keep), regardless of the rate/threshold, and again every EVERY
-# further losses. The dynamic factors normally flip long before this; it only
-# guards against a runaway streak. 0 disables it.
+
+
 STREAK_BREAK_START = 6
 STREAK_BREAK_EVERY = 3
 THRESHOLD_MIN = 20.0
@@ -275,6 +182,97 @@ if STREAK_BREAK_START < 0 or STREAK_BREAK_EVERY < 1:
 INVERSE_SIGNAL = {"PUT": "CALL", "CALL": "PUT"}
 
 
+def _reset_session(pat_token, app_id):
+    if not pat_token or not app_id:
+        raise ValueError("PAT_TOKEN and APP_ID are required.")
+    session = requests.Session()
+    session.headers.update(
+        {
+            "Authorization": f"Bearer {pat_token}",
+            "Deriv-App-ID": str(app_id),
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+    )
+    return session
+
+
+def _reset_request(session, method, endpoint):
+    response = session.request(method, f"{RESET_BASE_URL}{endpoint}", timeout=30)
+    if not response.ok:
+        try:
+            error = response.json()
+        except ValueError:
+            error = response.text
+        raise RuntimeError(f"Deriv API error ({response.status_code}): {error}")
+    if not response.content:
+        return {}
+    return response.json()
+
+
+def _reset_find_demo(session, account_id=None):
+    result = _reset_request(session, "GET", "/accounts")
+    data = result.get("data", [])
+    if isinstance(data, dict):
+        accounts = data.get("accounts", [data])
+    elif isinstance(data, list):
+        accounts = data
+    else:
+        accounts = []
+    demo = [a for a in accounts if a.get("account_type") == "demo"]
+    if account_id:
+        demo = [a for a in demo if a.get("account_id") == account_id]
+    if not demo:
+        raise RuntimeError("No matching demo account found.")
+    if len(demo) > 1:
+        raise RuntimeError(
+            f"Multiple demo accounts found: {[a.get('account_id') for a in demo]}. "
+            "Set DEMO_ACCOUNT_ID."
+        )
+    return demo[0]
+
+
+def reset_demo_balance(pat_token, app_id, account_id=None):
+    session = _reset_session(pat_token, app_id)
+    try:
+        account = _reset_find_demo(session, account_id)
+        result = _reset_request(
+            session, "POST", f"/accounts/{account['account_id']}/reset-demo-balance"
+        )
+        return account, result
+    finally:
+        session.close()
+
+
+def is_balance_error(err):
+    if isinstance(err, dict):
+        message = str(err.get("message", ""))
+        code = str(err.get("code", ""))
+    else:
+        message, code = str(err), ""
+    low = message.lower()
+    return (
+        "balance is insufficient" in low
+        or "insufficient balance" in low
+        or code == "InsufficientBalance"
+    )
+
+
+def new_node_entry(name, step):
+    return {
+        "name": name,
+        "step": step,
+        "connected": False,
+        "downstream": False,
+        "recent": deque(maxlen=BEST_WINDOW),
+        "seen": deque(maxlen=500),
+        "wins": 0,
+        "losses": 0,
+        "net_pl": 0.0,
+        "last_signal": None,
+    }
+
+
 def _to_float(value):
     try:
         return float(value)
@@ -282,9 +280,6 @@ def _to_float(value):
         return None
 
 
-# --------------------------------------------------------------------------- #
-# Adaptive inversion (final CALL / PUT only: one bucket, no direction logic)
-# --------------------------------------------------------------------------- #
 def _rate_text(wins, losses):
     total = wins + losses
     if not total:
@@ -310,13 +305,10 @@ def _signed_pct_text(value):
 
 
 def smoothed_rate(wins, losses):
-    """Decision rate in %: the virtual win rate with SMOOTH_PRIOR pseudo-trades at
-    50% blended in, so one or two early trades cannot swing it to 0% / 100%."""
     return 100.0 * (wins + SMOOTH_PRIOR * 0.5) / (wins + losses + SMOOTH_PRIOR)
 
 
 def dynamic_gap(n, flip_score):
-    """Hysteresis gap in percentage points (see the settings for the idea)."""
     noise = HYSTERESIS_Z * 50.0 / math.sqrt(max(n, 1))
     gap = min(HYSTERESIS_GAP_MAX, max(HYSTERESIS_GAP_MIN, noise))
     gap *= 1.0 + FLIP_GAP_BOOST * flip_score
@@ -324,8 +316,7 @@ def dynamic_gap(n, flip_score):
 
 
 def streak_target(rate_s, inverted, flip_score):
-    """How many outstanding same-type losses should be enough to flip the mode."""
-    evidence = (50.0 - rate_s) if inverted else (rate_s - 50.0)  # backing the CURRENT mode
+    evidence = (50.0 - rate_s) if inverted else (rate_s - 50.0)
     extra = max(0.0, evidence) / CONVICTION_PP
     return min(
         STREAK_TARGET_MAX, STREAK_TARGET_BASE + extra + FLIP_STREAK_BOOST * flip_score
@@ -333,55 +324,37 @@ def streak_target(rate_s, inverted, flip_score):
 
 
 def dynamic_loss_factor(rate_s, gap, threshold, inverted, position, flip_score):
-    """Size (pp) of the threshold step for one real loss.
-
-    `need` is how far the threshold must still move before the mode flips (the
-    rate has to clear the threshold by the gap); the step is that distance
-    spread over the losses still allowed by the streak target.
-    """
     target = streak_target(rate_s, inverted, flip_score)
-    if inverted:  # lower the threshold until rate >= threshold + gap
+    if inverted:
         need = threshold - (rate_s - gap)
-    else:  # raise the threshold until rate <= threshold - gap
+    else:
         need = (rate_s + gap) - threshold
     remaining = max(1.0, target - (position - 1))
     factor = max(0.0, need) / remaining + FACTOR_EPS
-    return round(min(FACTOR_MAX, max(FACTOR_MIN, factor)), 2)  # tidy 2-decimal steps
+    return round(min(FACTOR_MAX, max(FACTOR_MIN, factor)), 2)
 
 
 class AdaptiveInversion:
-    """Adaptive inversion of the source's final signal, fed ONLY by this
-    child's own resolved trades.
-
-    Virtual outcome of a trade = what the source's ORIGINAL signal would have
-    done: executed as received -> same as the real outcome; inverted -> the
-    opposite of the real outcome.
-
-    Dynamic parts: (1) the hysteresis gap follows the noise of the virtual rate
-    and widens after recent flips, (2) loss steps are sized to flip the mode
-    within a streak target that adapts to the evidence, (3) a streak breaker
-    forces a flip during a runaway loss run.
-    """
 
     def __init__(self):
         self.virtual_wins = self.virtual_losses = 0
-        self.inv_wins = self.inv_losses = 0  # trades the child inverted
-        self.noninv_wins = self.noninv_losses = 0  # trades executed as received
+        self.inv_wins = self.inv_losses = 0
+        self.noninv_wins = self.noninv_losses = 0
         self.baseline_threshold = _round_pct(INVERSION_THRESHOLD)
         self.active_threshold = self.baseline_threshold
         self.inversion_mode = False
-        self.ledger = []  # append-only threshold events
-        # still-unreversed loss events per type (inverted True/False); the newest
-        # is always the top of the stack, so a win finds its loss in O(1)
+        self.ledger = []
+
+
         self._open = {True: [], False: []}
         self.event_id = 0
         self.last_change = None
-        self.loss_run = 0  # consecutive real losses (for the streak breaker)
-        self.win_run = 0  # consecutive real wins
-        self.kick = None  # streak-breaker override for the next trade only
-        self.flip_score = 0.0  # decaying count of recent mode flips
+        self.loss_run = 0
+        self.win_run = 0
+        self.kick = None
+        self.flip_score = 0.0
 
-    # ------------------------------------------------------------ decision
+
     def virtual_rate(self):
         total = self.virtual_wins + self.virtual_losses
         return None if total == 0 else self.virtual_wins * 100.0 / total
@@ -395,9 +368,8 @@ class AdaptiveInversion:
         )
 
     def decide(self):
-        """True = invert the next signal. Idempotent until the next result."""
         previous = self.inversion_mode
-        if self.kick is not None:  # streak breaker: forced flip for one trade
+        if self.kick is not None:
             self.inversion_mode = self.kick
         elif self.virtual_wins + self.virtual_losses == 0:
             self.inversion_mode = False
@@ -407,7 +379,7 @@ class AdaptiveInversion:
                 self.inversion_mode = True
             elif rate >= self.active_threshold + gap:
                 self.inversion_mode = False
-            # inside the band: keep the previous mode
+
         if self.inversion_mode != previous:
             self.flip_score += 1.0
         return self.inversion_mode
@@ -432,17 +404,11 @@ class AdaptiveInversion:
             f"keeping {'INVERT' if self.inversion_mode else 'KEEP'}"
         )
 
-    # ----------------------------------------------------------- threshold
+
     def unreversed_losses(self, inverted):
         return len(self._open[bool(inverted)])
 
     def _apply(self, delta):
-        """Move the threshold by `delta`, saturating at THRESHOLD_MIN / MAX.
-
-        The bound is enforced on the RUNNING value at every step, never on the
-        sum of all past events (which would let it wind up and pin). Returns
-        the change that was actually applied.
-        """
         before = self.active_threshold
         self.active_threshold = _round_pct(
             min(THRESHOLD_MAX, max(THRESHOLD_MIN, before + delta))
@@ -450,20 +416,15 @@ class AdaptiveInversion:
         return _round_pct(self.active_threshold - before)
 
     def _update_threshold(self, inverted, won):
-        """Append one real outcome to the ledger (events are never edited).
-
-        Every event stores the change that was ACTUALLY applied, so a win
-        reverses exactly what its matching loss really moved.
-        """
         inverted = bool(inverted)
-        self.kick = None  # a kick only ever applies to the single trade after it
+        self.kick = None
         self.flip_score *= FLIP_DECAY
         self.event_id += 1
 
         if won:
             self.win_run += 1
             self.loss_run = 0
-            stack = self._open[inverted]  # newest unreversed loss of this type
+            stack = self._open[inverted]
             match = stack.pop() if stack else None
             if match is None:
                 self.ledger.append(
@@ -540,7 +501,7 @@ class AdaptiveInversion:
             "position": position,
             "factor": factor,
         }
-        # streak breaker (backstop): force the opposite mode for the next trade
+
         if (
             STREAK_BREAK_START > 0
             and self.loss_run >= STREAK_BREAK_START
@@ -565,16 +526,14 @@ class AdaptiveInversion:
             return f"{_signed_pct_text(change)}{clamp} (win reversed loss #{info['position']} {side} factor {info['factor']:.2f})"
         return f"0.0% (win: no unreversed {side} loss exists)"
 
-    # ------------------------------------------------------------- results
+
     def record_result(self, order, status):
-        """Count ONE resolved child trade. `order["inverted"]` was fixed when
-        the order was sent and is never derived from the outcome."""
         if order is None or status not in ("won", "lost"):
             return
         won = status == "won"
         inverted = bool(order["inverted"])
 
-        # virtual: inverted trades count the opposite of what really happened
+
         if won != inverted:
             self.virtual_wins += 1
         else:
@@ -594,11 +553,7 @@ class AdaptiveInversion:
         self._update_threshold(inverted, won)
 
 
-# --------------------------------------------------------------------------- #
-# Reporting interface
-# --------------------------------------------------------------------------- #
 class Reporter:
-    """Resolved-trade report in the parent's format, minus the parent's mechanics."""
 
     def __init__(self, child):
         self.c = child
@@ -625,9 +580,10 @@ class Reporter:
             f"Buy {poc.get('buy_price', order.get('stake'))} | "
             f"Signal {order.get('signal', 'n/a')}"
             + (
-                f" (source {order.get('parent')}, INVERTED)"
+                f" (from {order.get('node') or order.get('parent')}: "
+                f"{order.get('parent')} INVERTED)"
                 if order.get("inverted")
-                else ""
+                else (f" (from {order['node']})" if order.get("node") else "")
             )
         )
         print(f"==========================================={emoji}")
@@ -646,10 +602,14 @@ class Reporter:
         print(f"   Net P&L: {c.net_pl:+.2f} USD     [TGTPL {target_status}]")
         print("==========================================")
         self.inversion(order, status)
+        if MODE == "best" and order.get("node"):
+            print(
+                f"   Best mode: followed {order['node']} ({str(order.get('action', 'copy')).upper()}) | "
+                f"source signal {order.get('parent')} -> executed {order.get('signal')}"
+            )
         print()
 
     def inversion(self, order, status):
-        """Compact adaptive-inversion block (only when inversion is enabled)."""
         c = self.c
         inv = c.inversion
         if not INVERSION_ENABLED or not order or status not in ("won", "lost"):
@@ -677,15 +637,11 @@ class Reporter:
         print("   ----------------------------------------------------")
 
 
-# --------------------------------------------------------------------------- #
-# Ladder: registry client, startup menu and this child's own feed
-# --------------------------------------------------------------------------- #
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
 
-async def fetch_nodes(timeout=5):
-    """Ask the parent for the live list of nodes (each with its full chain)."""
-    async with websockets.connect(PARENT_URL, open_timeout=timeout) as ws:
+async def fetch_nodes(url=None, timeout=5):
+    async with websockets.connect(url or PARENT_URL, open_timeout=timeout) as ws:
         await ws.send(
             dumps({"token": FEED_TOKEN, "role": "registry", "op": "list"})
         )
@@ -700,7 +656,6 @@ def ordered_nodes(nodes):
 
 
 def print_ladder(nodes):
-    """Print every active node with its complete chain; returns them in order."""
     nodes = ordered_nodes(nodes)
     width = max(len(n["name"]) for n in nodes)
     print("The following is a list of active nodes (arrows point to the consumer):")
@@ -712,18 +667,17 @@ def print_ladder(nodes):
 
 
 def choose_source(nodes):
-    """Ask which node to subscribe to (name or number; blank = the parent)."""
     names = {n["name"] for n in nodes}
     while True:
         try:
             raw = input(
-                "Enter the node you would like to subscribe to (name or number) [parent]: "
+                f"Enter the node you would like to subscribe to (name or number) [{PARENT_NAME}]: "
             ).strip()
         except EOFError:
             print("(no input available: subscribing to the parent)")
-            return "parent"
+            return PARENT_NAME
         if not raw:
-            return "parent"
+            return PARENT_NAME
         if raw in names:
             return raw
         if raw.isdigit() and int(raw) < len(nodes):
@@ -732,7 +686,6 @@ def choose_source(nodes):
 
 
 def choose_tp():
-    """Ask for this child's take profit in USD (blank = no take profit)."""
     print("Take profit: this child stops when its own net P&L reaches it.")
     while True:
         try:
@@ -748,15 +701,15 @@ def choose_tp():
             print(f"  '{raw}' is not valid; enter a positive number such as 25 (or leave it blank).")
 
 
-def choose_mode(source):
-    """Ask whether to copy the source's exact signals or invert them adaptively."""
-    label = "the parent" if source == "parent" else f"'{source}'"
-    print(f"How should this child handle the signals from {label}?")
-    print("  [1] copy      execute the exact signals")
-    print("  [2] adaptive  adaptive inversion of the signals (default)")
+def choose_mode():
+    print("How should this child handle signals?")
+    print("  [1] copy      execute the exact signals of one chosen node")
+    print("  [2] adaptive  adaptive inversion of one chosen node's signals (default)")
+    print("  [3] best      scan every running node: copy the best performer,")
+    print("                invert the strongest loser, switch in real time")
     while True:
         try:
-            raw = input("Enter 1 or 2 [2]: ").strip().lower()
+            raw = input("Enter 1, 2 or 3 [2]: ").strip().lower()
         except EOFError:
             print("(no input available: using adaptive)")
             return "adaptive"
@@ -764,17 +717,16 @@ def choose_mode(source):
             return "adaptive"
         if raw in ("1", "copy", "c"):
             return "copy"
-        print(f"  '{raw}' is not a valid choice; enter 1 (copy) or 2 (adaptive).")
+        if raw in ("3", "best", "b"):
+            return "best"
+        print(f"  '{raw}' is not a valid choice; enter 1 (copy), 2 (adaptive) or 3 (best).")
 
 
 class FeedServer:
-    """This child's own live feed: broadcasts the signals this child executes,
-    so other children can subscribe to it. It listens on a free port that is
-    announced to the ladder; the feed carries only the final CALL / PUT."""
 
     def __init__(self, child):
         self.child = child
-        self.clients = {}  # websocket -> outgoing queue
+        self.clients = {}
         self.server = None
         self.port = None
 
@@ -788,14 +740,13 @@ class FeedServer:
             await self.server.wait_closed()
 
     def publish(self, event):
-        """Broadcast one event to every subscriber. Never blocks, never raises."""
         if not self.clients:
             return
         try:
             event["ts"] = time.time()
             msg = dumps(event)
             for q in list(self.clients.values()):
-                if q.full():  # slow subscriber: drop its oldest message
+                if q.full():
                     try:
                         q.get_nowait()
                     except asyncio.QueueEmpty:
@@ -839,6 +790,7 @@ class FeedServer:
                     }
                 )
             )
+            await ws.send(dumps(self.child.history_event()))
             pump = asyncio.create_task(self._pump(ws, q))
             async for _ in ws:
                 pass
@@ -851,31 +803,28 @@ class FeedServer:
             print(f"[Feed] '{name}' left ({len(self.clients)} subscriber(s))")
 
 
-# --------------------------------------------------------------------------- #
-# Child
-# --------------------------------------------------------------------------- #
 class Child:
     def __init__(self, name, source):
         self.name = name
-        self.source = source  # "parent" or the name of another child
-        self.step = None  # position on the ladder, assigned at registration
-        self.feed = None  # this child's own FeedServer
-        self.source_url = None  # last known address of the source
+        self.source = source
+        self.step = None
+        self.feed = None
+        self.source_url = None
         self.ws = None
-        self.stop = None  # asyncio.Event, created in run()
+        self.stop = None
         self.source_connected = False
         self.state_text = None
 
-        # order tracking
+
         self.busy = False
         self.contract_id = None
         self.busy_since = 0.0
         self.query_tries = 0
         self.resolved = set()
-        self.pending_order = None  # signal / symbol / stake of the order just sent
-        self.orders = {}  # contract_id -> that info until the contract resolves
+        self.pending_order = None
+        self.orders = {}
 
-        # money management + statistics: fresh per process, never shared
+
         self.stake = BASE_STAKE
         self.mg_step = 0
         self.wins = self.losses = self.unresolved = 0
@@ -887,10 +836,16 @@ class Child:
         self.loss_streak_counts = {}
         self.win_streak_counts = {}
 
-        self.inversion = AdaptiveInversion()  # this child's own inversion state
+        self.recent_trades = deque(maxlen=TRADE_HISTORY_SIZE)
+        self.resetting = False
+        self.balance_resets = 0
+        self.board = {}
+        self.links = {}
+        self.pick = None
+        self.inversion = AdaptiveInversion()
         self.reporter = Reporter(self)
 
-    # ----------------------------------------------------------------- utils
+
     async def send(self, payload):
         await self.ws.send(dumps(payload))
 
@@ -901,13 +856,14 @@ class Child:
         self.pending_order = None
 
     def set_state(self, text):
-        """Print the child's status line only when it changes."""
         if text != self.state_text:
             self.state_text = text
             print(text)
 
     def tag(self):
-        return "Parent" if self.source == "parent" else self.source
+        if MODE == "best":
+            return "Best"
+        return "Parent" if self.source == PARENT_NAME else self.source
 
     def show_idle(self):
         self.set_state(
@@ -941,14 +897,13 @@ class Child:
         stake = FIXED_STAKE if STAKE_MODE == "fixed" else self.stake
         return round(min(MAX_STAKE, max(MIN_STAKE, stake)), 2)
 
-    # [MARTINGALE] on the child's own results --------------------------------
+
     def update_min_bankroll(self):
         need = max(0.0, -self.net_pl) + self.stake
         if need > self.min_bankroll:
             self.min_bankroll = need
 
     def apply_result(self, status, profit):
-        """Update P&L, streaks and the next stake."""
         self.net_pl += profit
         self.max_pl = max(self.max_pl, self.net_pl)
         self.min_pl = min(self.min_pl, self.net_pl)
@@ -962,13 +917,12 @@ class Child:
             )
             self.loss_streak = 0
             self.longest_win = max(self.longest_win, self.win_streak)
-            traded_stake = self.stake  # stake of the trade that just won
+            traded_stake = self.stake
             self.stake, self.mg_step = BASE_STAKE, 0
 
-            # still below zero after a win -> size the next stake so a single
-            # win recovers the deficit and ends above zero
+
             if RECOVERY_ENABLED and self.net_pl < 0 and profit > 0 and traded_stake > 0:
-                rate = profit / traded_stake  # realised payout rate
+                rate = profit / traded_stake
                 deficit = -self.net_pl
                 stake = math.ceil(round((deficit / rate + BASE_STAKE) * 100, 6)) / 100
                 self.stake = min(stake, MAX_STAKE)
@@ -994,47 +948,269 @@ class Child:
 
         self.unresolved += 1
 
-    # ---------------------------------------------------------- parent feed
+
+    def history_event(self):
+        return {
+            "type": "history",
+            "from": self.name,
+            "step": self.step,
+            "trades": list(self.recent_trades),
+            "wins": self.wins,
+            "losses": self.losses,
+            "net_pl": round(self.net_pl, 2),
+            "ts": time.time(),
+        }
+
+    def publish_trade(self, cid, poc, order, profit, won):
+        try:
+            order = order or {}
+            event = {
+                "type": "trade",
+                "from": self.name,
+                "step": self.step,
+                "id": cid,
+                "symbol": order.get("symbol") or poc.get("underlying_symbol") or poc.get("underlying"),
+                "contract": order.get("signal") or poc.get("contract_type"),
+                "original": order.get("parent"),
+                "inverted": bool(order.get("inverted")),
+                "won": bool(won),
+                "profit": round(float(profit), 2),
+                "stake": round(float(order.get("stake") or poc.get("buy_price") or 0.0), 2),
+                "assumed": False,
+                "wins": self.wins,
+                "losses": self.losses,
+                "net_pl": round(self.net_pl, 2),
+                "ts": time.time(),
+            }
+            self.recent_trades.append(dict(event))
+            self.feed.publish(event)
+        except Exception as error:
+            print(f"[Feed] trade broadcast failed: {str(error)}")
+
+    @staticmethod
+    def sync_totals(entry, ev):
+        for field in ("wins", "losses"):
+            value = ev.get(field)
+            if isinstance(value, int) and not isinstance(value, bool):
+                entry[field] = value
+        net = _to_float(ev.get("net_pl"))
+        if net is not None:
+            entry["net_pl"] = net
+
+    def apply_trade(self, entry, ev):
+        tid = ev.get("id")
+        if tid is not None:
+            if tid in entry["seen"]:
+                return False
+            entry["seen"].append(tid)
+        entry["recent"].append(bool(ev.get("won")))
+        self.sync_totals(entry, ev)
+        return True
+
+    def refresh_connected(self):
+        if MODE == "best":
+            self.source_connected = any(e["connected"] for e in self.board.values())
+
+    def board_rows(self):
+        rows = []
+        for key, e in self.board.items():
+            n = len(e["recent"])
+            w = sum(1 for x in e["recent"] if x)
+            rate = 100.0 * (w + SMOOTH_PRIOR * 0.5) / (n + SMOOTH_PRIOR)
+            strength = abs(rate - 50.0)
+            action = "copy" if rate >= 50.0 else "invert"
+            if not e["connected"]:
+                status = "offline"
+            elif e["downstream"]:
+                status = "downstream"
+            elif n < BEST_MIN_TRADES:
+                status = "warming"
+            elif strength < BEST_MIN_EDGE:
+                status = "no edge"
+            else:
+                status = "ready"
+            rows.append(
+                {
+                    "key": key,
+                    "name": e["name"],
+                    "step": e["step"],
+                    "status": status,
+                    "eligible": status == "ready",
+                    "n": n,
+                    "w": w,
+                    "rate": rate,
+                    "strength": strength,
+                    "action": action,
+                    "wins": e["wins"],
+                    "losses": e["losses"],
+                    "net_pl": e["net_pl"],
+                }
+            )
+        rows.sort(key=lambda r: (-r["strength"], -r["n"], r["name"]))
+        return rows
+
+    @staticmethod
+    def pick_text(pick):
+        if pick is None:
+            return "none"
+        if pick.get("fallback"):
+            return f"{pick['name']} (COPY, fallback: no node has a clear edge yet)"
+        effective = pick["rate"] if pick["action"] == "copy" else 100.0 - pick["rate"]
+        return (
+            f"{pick['name']} ({pick['action'].upper()}, node win rate {pick['rate']:.1f}% "
+            f"over last {pick['n']} -> expected {effective:.1f}%)"
+        )
+
+    def update_pick(self):
+        rows = self.board_rows()
+        ready = [r for r in rows if r["eligible"]]
+        best = ready[0] if ready else None
+        old = self.pick
+        cur = None
+        if old is not None and not old.get("fallback"):
+            cur = next((r for r in ready if r["key"] == old["key"]), None)
+        if best is None:
+            key = next((k for k, e in self.board.items() if e["name"] == self.source), None)
+            new = {
+                "key": key,
+                "name": self.source,
+                "action": "copy",
+                "fallback": True,
+                "rate": 50.0,
+                "n": 0,
+            }
+        else:
+            if cur is None or (
+                best["key"] != cur["key"]
+                and best["strength"] >= cur["strength"] + BEST_SWITCH_MARGIN
+            ):
+                chosen = best
+            else:
+                chosen = cur
+            new = {
+                "key": chosen["key"],
+                "name": chosen["name"],
+                "action": chosen["action"],
+                "fallback": False,
+                "rate": chosen["rate"],
+                "n": chosen["n"],
+            }
+        before = None if old is None else (old["key"], old["action"], old["fallback"])
+        after = (new["key"], new["action"], new["fallback"])
+        self.pick = new
+        if before != after:
+            if old is None:
+                print(f"[BEST] PICK: {self.pick_text(new)}")
+            else:
+                print(f"[BEST] SWITCH: {self.pick_text(old)} -> {self.pick_text(new)}")
+        return new
+
+    def print_board(self, pick):
+        rows = self.board_rows()
+        width = max([len(r["name"]) for r in rows] + [4])
+        print("   ---------------- BEST NODE SCAN ----------------")
+        print(
+            f"   {len(rows)} node(s) | window: last {BEST_WINDOW} trades | min trades {BEST_MIN_TRADES} | "
+            f"min edge {BEST_MIN_EDGE:g}pp | switch margin {BEST_SWITCH_MARGIN:g}pp"
+        )
+        print(
+            f"      {'node':<{width}}  step  {'status':<10}  {'all-time':<11}  {'window':<7}  "
+            f"{'rate':>6}  {'edge':>8}  {'P&L':>9}  verdict"
+        )
+        for r in rows:
+            mark = "->" if pick is not None and r["key"] == pick["key"] else "  "
+            verdict = r["action"].upper() if r["eligible"] else r["status"]
+            print(
+                f"   {mark} {r['name']:<{width}}  {str(r['step']):<4}  {r['status']:<10}  "
+                f"{str(r['wins']) + 'W ' + str(r['losses']) + 'L':<11}  "
+                f"{str(r['w']) + '/' + str(r['n']):<7}  {r['rate']:>5.1f}%  "
+                f"{r['rate'] - 50.0:>+7.1f}pp  {r['net_pl']:>+9.2f}  {verdict}"
+            )
+        print(f"   DECISION: follow {self.pick_text(pick)}")
+        print("   ------------------------------------------------")
+
+    async def on_node_message(self, key, msg):
+        entry = self.board.get(key)
+        if entry is None:
+            return
+        kind = msg.get("type")
+        if kind == "hello":
+            if msg.get("step") is not None:
+                entry["step"] = msg.get("step")
+        elif kind == "history":
+            entry["recent"].clear()
+            entry["seen"].clear()
+            for trade in msg.get("trades") or []:
+                if isinstance(trade, dict):
+                    self.apply_trade(entry, trade)
+            self.sync_totals(entry, msg)
+            self.update_pick()
+        elif kind == "trade":
+            if self.apply_trade(entry, msg):
+                self.update_pick()
+        elif kind == "signal":
+            await self.on_signal(msg, key)
+
     async def on_source_message(self, msg):
         if msg.get("type") == "signal":
             await self.on_signal(msg)
 
-    async def on_signal(self, ev):
+    async def on_signal(self, ev, key=None):
         signal = ev.get("contract")
         symbol = ev.get("symbol")
         if self.stop.is_set() or signal not in ("CALL", "PUT") or not symbol:
             return
+        decision = None
+        node_name = self.source
+        if MODE == "best":
+            entry = self.board.get(key)
+            if entry is None:
+                return
+            entry["last_signal"] = signal
+            entry["downstream"] = self.name in (ev.get("path") or [])
+            if entry["downstream"]:
+                return
+            decision = self.update_pick()
+            if decision["key"] != key:
+                return
+            node_name = entry["name"]
         if MAX_EVENT_AGE_S is not None and time.time() - ev.get("ts", 0) > MAX_EVENT_AGE_S:
-            print(f"[{self.tag()} Active] Signal {signal} ignored (stale)")
+            print(f"[{self.tag()} Active] Signal {signal} from {node_name} ignored (stale)")
             return
         if self.ws is None:
             print(f"[Child] Signal {signal} ignored (Deriv not connected)")
             return
+        if self.resetting:
+            print(f"[{self.tag()} Active] Signal {signal} ignored (resetting demo balance)")
+            return
         if self.busy:
-            print(f"[{self.tag()} Active] Signal {signal} ignored (trade still open)")
+            print(f"[{self.tag()} Active] Signal {signal} from {node_name} ignored (trade still open)")
             return
 
-        # adaptive inversion: the parent's signal is the "original" signal
-        parent_signal = signal
-        inverted = INVERSION_ENABLED and self.inversion.decide()
+        source_signal = signal
+        if decision is not None:
+            inverted = decision["action"] == "invert"
+        else:
+            inverted = INVERSION_ENABLED and self.inversion.decide()
         if inverted:
-            signal = INVERSE_SIGNAL[parent_signal]
+            signal = INVERSE_SIGNAL[source_signal]
 
         stake = self.decide_stake()
         if STAKE_MODE == "fixed":
-            self.stake = stake  # keeps the bankroll maths on the stake used
+            self.stake = stake
 
-        # Flag first, send second: no window for a duplicate order.
         self.busy = True
         self.contract_id = None
         self.busy_since = time.monotonic()
         self.query_tries = 0
         self.pending_order = {
-            "signal": signal,  # what the child executes
-            "parent": parent_signal,  # what the parent sent
-            "inverted": inverted,  # fixed now, never derived from the outcome
+            "signal": signal,
+            "parent": source_signal,
+            "inverted": inverted,
             "symbol": symbol,
             "stake": stake,
+            "node": node_name,
+            "action": "invert" if inverted else "copy",
         }
         await self.send(
             {
@@ -1052,7 +1228,6 @@ class Child:
                 "req_id": REQ_BUY,
             }
         )
-        # broadcast what THIS child executes, for the children subscribed to it
         self.feed.publish(
             {
                 "type": "signal",
@@ -1060,15 +1235,22 @@ class Child:
                 "contract": signal,
                 "from": self.name,
                 "step": self.step,
+                "path": list(ev.get("path") or []) + [self.name],
             }
         )
+        if decision is not None:
+            self.print_board(decision)
+            print(
+                f"[BEST] {node_name} sent {source_signal} -> "
+                f"{'INVERT' if inverted else 'COPY'} -> executing {signal}"
+            )
         self.set_state(
-            f"[{self.tag()} Active] Signal {parent_signal} received"
+            f"[{self.tag()} Active] Signal {source_signal} received from {node_name}"
             + (f" -> INVERTED to {signal}" if inverted else "")
             + f" | stake {stake:.2f} | trade open"
         )
 
-    # --------------------------------------------------------- deriv events
+
     async def on_buy(self, data):
         info = data.get("buy") or {}
         cid = info.get("contract_id")
@@ -1109,10 +1291,12 @@ class Child:
 
             self.apply_result(status, profit)
             if STAKE_MODE == "fixed" and order is not None:
-                self.stake = order["stake"]  # the stake actually used
+                self.stake = order["stake"]
             self.update_min_bankroll()
-            if INVERSION_ENABLED:  # the child's own result moves its own threshold
+            if INVERSION_ENABLED:
                 self.inversion.record_result(order, status)
+            if status in ("won", "lost"):
+                self.publish_trade(cid, poc, order, profit, status == "won")
 
             self.tp_reached = TARGET_PL is not None and self.net_pl >= TARGET_PL
             self.reporter.resolved(poc, cid, status, profit, order)
@@ -1135,24 +1319,48 @@ class Child:
                 if not self.stop.is_set():
                     self.show_idle()
 
-    def on_error(self, data):
+    async def recover_balance(self):
+        try:
+            if CHILD_ACCOUNT_TYPE != "demo":
+                print("[Child] balance exhausted on a non-demo account: cannot reset. Stopping.")
+                self.stop.set()
+                return
+            print("\n[Child] balance exhausted: resetting the demo balance...")
+            account, _ = await asyncio.to_thread(
+                reset_demo_balance, PAT_TOKEN, APP_ID, DEMO_ACCOUNT_ID
+            )
+            self.balance_resets += 1
+            print(
+                f"[Child] demo balance reset for {account.get('account_id')} "
+                f"(reset #{self.balance_resets}); trading continues"
+            )
+        except Exception as error:
+            print(f"[Child] balance reset failed: {str(error) or type(error).__name__}")
+        finally:
+            self.resetting = False
+            self.release()
+            if not self.stop.is_set():
+                self.show_idle()
+
+    async def on_error(self, data):
         err = data["error"]
         message = err.get("message", err)
         print(f"[Child] API error: {message}")
-        if message == "Your account balance is insufficient to buy this contract.":
-            print("[Child] balance exhausted. Stopping.")
-            self.stop.set()
+        if is_balance_error(err):
+            if not self.resetting:
+                self.resetting = True
+                self.busy = True
+                asyncio.create_task(self.recover_balance())
             return
         if data.get("req_id") == REQ_BUY and self.contract_id is None:
             self.release()
             self.show_idle()
 
-    # ------------------------------------------------------------- loops
+
     async def watchdog(self):
-        """Never stay locked on a contract that does not resolve."""
         while True:
             await asyncio.sleep(2)
-            if not self.busy or self.ws is None:
+            if not self.busy or self.ws is None or self.resetting:
                 continue
             if time.monotonic() - self.busy_since < BUSY_TIMEOUT_S:
                 continue
@@ -1209,7 +1417,7 @@ class Child:
                                 "req_id": REQ_POC,
                             }
                         )
-                    else:
+                    elif not self.resetting:
                         self.release()
 
                     pinger = asyncio.create_task(self.heartbeat())
@@ -1218,7 +1426,7 @@ class Child:
                             data = loads(raw)
                             msg_type = data.get("msg_type")
                             if "error" in data:
-                                self.on_error(data)
+                                await self.on_error(data)
                             elif msg_type == "buy":
                                 if data.get("req_id") == REQ_BUY:
                                     await self.on_buy(data)
@@ -1238,14 +1446,13 @@ class Child:
             delay = min(delay * 2, 30)
 
     async def resolve_source_url(self):
-        """Where is the source right now? (a child's port can change on restart)"""
-        if self.source == "parent":
+        if self.source == PARENT_NAME:
             return PARENT_URL
         try:
             nodes = await fetch_nodes()
         except Exception:
             if self.source_url:
-                return self.source_url  # ladder unreachable: use the last known address
+                return self.source_url
             raise
         for node in nodes:
             if node["name"] == self.source:
@@ -1254,7 +1461,6 @@ class Child:
         raise RuntimeError(f"'{self.source}' is not on the ladder")
 
     async def source_loop(self):
-        """Receive the source's signals; reconnect (and re-resolve) forever."""
         delay = 2
         while True:
             try:
@@ -1281,9 +1487,102 @@ class Child:
             await asyncio.sleep(delay)
             delay = min(delay * 2, 15)
 
+    async def node_link(self, url, key):
+        delay = 2
+        while True:
+            try:
+                async with websockets.connect(
+                    url, open_timeout=10, ping_interval=20, ping_timeout=20
+                ) as ws:
+                    await ws.send(dumps({"token": FEED_TOKEN, "name": self.name}))
+                    entry = self.board.get(key)
+                    if entry is not None:
+                        entry["connected"] = True
+                    self.refresh_connected()
+                    delay = 2
+                    if not self.busy:
+                        self.show_idle()
+                    async for raw in ws:
+                        await self.on_node_message(key, loads(raw))
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                pass
+            finally:
+                entry = self.board.get(key)
+                if entry is not None:
+                    entry["connected"] = False
+                self.refresh_connected()
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 15)
+
+    async def scan_nodes(self):
+        found, ok = [], set()
+        urls = [PARENT_URL] + [u for u in EXTRA_REGISTRY_URLS if u != PARENT_URL]
+        for idx, registry in enumerate(urls):
+            try:
+                nodes = await fetch_nodes(registry)
+            except Exception:
+                continue
+            ok.add(idx)
+            for node in nodes:
+                if idx == 0 and node["name"] == self.name:
+                    continue
+                if node.get("step") == 0:
+                    url = registry
+                else:
+                    url = f"ws://{node['host']}:{node['port']}"
+                found.append((idx, url, node))
+        return found, ok
+
+    def sync_links(self, found, ok):
+        seen_urls = {url for _, url, _ in found}
+        for url, link in list(self.links.items()):
+            if url not in seen_urls and link["registry"] in ok:
+                link["task"].cancel()
+                self.board.pop(link["key"], None)
+                del self.links[url]
+                print(f"[BEST] node '{link['name']}' left the ladder")
+        for idx, url, node in found:
+            link = self.links.get(url)
+            if link is not None:
+                entry = self.board.get(link["key"])
+                if entry is not None:
+                    entry["step"] = node.get("step")
+                continue
+            key = node["name"]
+            if key in {l["key"] for l in self.links.values()}:
+                key = f"{node['name']}@{url.rsplit(':', 1)[-1]}"
+            self.board[key] = new_node_entry(node["name"], node.get("step"))
+            task = asyncio.create_task(self.node_link(url, key))
+            self.links[url] = {
+                "key": key,
+                "task": task,
+                "registry": idx,
+                "name": node["name"],
+            }
+            print(f"[BEST] watching node '{node['name']}' (step {node.get('step')})")
+
+    async def best_loop(self):
+        try:
+            while True:
+                try:
+                    found, ok = await self.scan_nodes()
+                    self.sync_links(found, ok)
+                    self.update_pick()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as error:
+                    print(f"[BEST] scan failed: {str(error) or type(error).__name__}")
+                await asyncio.sleep(BEST_SCAN_S)
+        finally:
+            for link in self.links.values():
+                link["task"].cancel()
+            await asyncio.gather(
+                *[l["task"] for l in self.links.values()], return_exceptions=True
+            )
+
     async def registry_loop(self, first):
-        """Keep this child listed on the ladder. The listing lives exactly as long
-        as this connection, so it disappears when the child stops."""
         delay = 2
         while True:
             try:
@@ -1310,15 +1609,15 @@ class Child:
                     if not first.done():
                         first.set_result(reply)
                     delay = 2
-                    async for _ in ws:  # held open: the listing lives as long as this
+                    async for _ in ws:
                         pass
             except asyncio.CancelledError:
                 raise
             except Exception as error:
-                if not first.done():  # the very first attempt must succeed
+                if not first.done():
                     first.set_exception(RuntimeError(str(error) or type(error).__name__))
                     return
-            await asyncio.sleep(delay)  # later drops: just register again
+            await asyncio.sleep(delay)
             delay = min(delay * 2, 15)
 
     async def run(self):
@@ -1346,7 +1645,17 @@ class Child:
             f"ACCOUNT={CHILD_ACCOUNT_TYPE}"
         )
         print(
-            f"SIGNALS=COPY | executes the exact signals from '{self.source}' (no inversion)"
+            f"SECRETS PAT_TOKEN={'loaded' if PAT_TOKEN else 'MISSING'} | "
+            f"APP_ID={'loaded' if APP_ID else 'MISSING'} | "
+            f"DEMO_ACCOUNT_ID={DEMO_ACCOUNT_ID or 'auto'} | auto balance reset ON"
+        )
+        print(
+            f"SIGNALS=BEST | scans every running node (window {BEST_WINDOW} trades, "
+            f"min {BEST_MIN_TRADES}, min edge {BEST_MIN_EDGE:g}pp, switch margin "
+            f"{BEST_SWITCH_MARGIN:g}pp) | copies the best, inverts the strongest loser | "
+            f"fallback: copy '{self.source}' | registries: {1 + len(EXTRA_REGISTRY_URLS)}"
+            if MODE == "best"
+            else f"SIGNALS=COPY | executes the exact signals from '{self.source}' (no inversion)"
             if not INVERSION_ENABLED
             else f"SIGNALS=ADAPTIVE INVERSION | THRESHOLD={INVERSION_THRESHOLD:g}% | "
             f"GAP=dynamic {HYSTERESIS_GAP_MIN:g}-{HYSTERESIS_GAP_CAP:g}pp | "
@@ -1362,7 +1671,7 @@ class Child:
         tasks = [
             registry,
             asyncio.create_task(self.deriv_loop()),
-            asyncio.create_task(self.source_loop()),
+            asyncio.create_task(self.best_loop() if MODE == "best" else self.source_loop()),
             asyncio.create_task(self.watchdog()),
         ]
         try:
@@ -1374,14 +1683,29 @@ class Child:
             await self.feed.close()
 
 
-# --------------------------------------------------------------------------- #
-# Command line
-# --------------------------------------------------------------------------- #
+HELP_TEXT = """usage: python child_bot.py [NAME] [TP] [-s SOURCE] [-m copy|adaptive|best] | --list | --help
+
+NAME            child name (letters, digits, - and _, up to 24); default $CHILD_NAME, asked, or random
+TP              take profit in USD or "none"; default $CHILD_TP, asked, or none
+-s, --source    node to subscribe to; default $CHILD_SOURCE or asked (not needed for best)
+-m, --mode      copy      execute the exact signals of the chosen node
+                adaptive  adaptive inversion of the chosen node's signals
+                best      scan every running node, copy the best performer, invert the
+                          strongest loser, switch nodes in real time
+                default $CHILD_MODE, asked, or adaptive
+-l, --list      print the active nodes and exit
+
+env: CHILD_NAME CHILD_TP CHILD_SOURCE CHILD_MODE CHILD_STAKE_MODE CHILD_INVERSION CHILD_THRESHOLD
+     CHILD_ACCOUNT_TYPE DERIV_CHILD_WS_URL EXTRA_PARENT_URLS (comma-separated ws urls of other masters)
+secrets (.env): PAT_TOKEN APP_ID DEMO_ACCOUNT_ID (optional) CHILD_PAT_TOKEN CHILD_APP_ID CHILD_DEMO_ACCOUNT_ID
+"""
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         sys.exit(
             f"Invalid arguments: {message}\n"
-            "Usage: python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive]"
+            "Usage: python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive|best]"
             "  |  --list  |  --help"
         )
 
@@ -1391,28 +1715,29 @@ def parse_args(argv):
     p.add_argument("name", nargs="?")
     p.add_argument("tp", nargs="?")
     p.add_argument("-s", "--source")
-    p.add_argument("-m", "--mode", choices=("copy", "adaptive"))
+    p.add_argument("-m", "--mode", choices=MODES)
     p.add_argument("-l", "--list", action="store_true")
     p.add_argument("-h", "--help", action="store_true")
     return p.parse_args(argv)
 
 
 async def amain(args):
-    global TARGET_PL, INVERSION_ENABLED
+    global TARGET_PL, INVERSION_ENABLED, MODE, PARENT_NAME
     try:
         nodes = await fetch_nodes()
     except Exception as error:
         sys.exit(
             f"Cannot read the ladder from the parent at {PARENT_URL}: "
             f"{str(error) or type(error).__name__}\n"
-            "Start deriv_bot.py first, and check PARENT_URL and FEED_TOKEN."
+            "Start the master first, and check PARENT_URL and FEED_TOKEN."
         )
+    PARENT_NAME = next((n["name"] for n in nodes if n.get("step") == 0), PARENT_NAME)
     if args.list:
         print_ladder(nodes)
         return
 
     tp_given = args.tp is not None or os.environ.get("CHILD_TP") is not None
-    if args.tp is not None:  # the command line wins over $CHILD_TP
+    if args.tp is not None:
         try:
             TARGET_PL = parse_tp(args.tp)
         except ValueError:
@@ -1425,9 +1750,9 @@ async def amain(args):
         ).strip()
     name = name or f"child-{uuid.uuid4().hex[:4]}"
     taken = {n["name"] for n in nodes}
-    if not NAME_RE.match(name) or name == "parent":
+    if not NAME_RE.match(name) or name == PARENT_NAME:
         sys.exit(
-            f"Invalid name '{name}': use 1-24 letters, digits, '-' or '_' ('parent' is reserved)."
+            f"Invalid name '{name}': use 1-24 letters, digits, '-' or '_' ('{PARENT_NAME}' is reserved)."
         )
     if name in taken:
         sys.exit(f"The name '{name}' is already on the ladder. Pick another name.")
@@ -1436,35 +1761,40 @@ async def amain(args):
     if source and source not in taken:
         print_ladder(nodes)
         sys.exit(f"'{source}' is not an active node.")
-    asked_source = not source
-    if asked_source:
-        ordered = print_ladder(nodes)
-        source = await asyncio.to_thread(choose_source, ordered)
-    step = next(n["step"] for n in nodes if n["name"] == source)
+    interactive = sys.stdin.isatty() or not source
 
-    # how to handle the source's signals: copy them exactly, or adaptive inversion
     mode = (args.mode or os.environ.get("CHILD_MODE") or "").strip().lower()
-    if mode and mode not in ("copy", "adaptive"):
-        sys.exit(f"Invalid mode '{mode}': use 'copy' or 'adaptive'.")
+    if mode and mode not in MODES:
+        sys.exit(f"Invalid mode '{mode}': use 'copy', 'adaptive' or 'best'.")
     if not mode and os.environ.get("CHILD_INVERSION") is not None:
-        mode = "adaptive" if INVERSION_ENABLED else "copy"  # older on/off switch
+        mode = "adaptive" if INVERSION_ENABLED else "copy"
     if not mode:
-        if sys.stdin.isatty() or asked_source:
-            mode = await asyncio.to_thread(choose_mode, source)
-        else:
-            mode = "adaptive"
+        mode = await asyncio.to_thread(choose_mode) if interactive else "adaptive"
+    MODE = mode
     INVERSION_ENABLED = mode == "adaptive"
 
-    # take profit: asked for when starting interactively (no hardcoded default)
+    if not source:
+        if mode == "best":
+            source = PARENT_NAME
+        else:
+            ordered = print_ladder(nodes)
+            source = await asyncio.to_thread(choose_source, ordered)
+    step = next(n["step"] for n in nodes if n["name"] == source)
+
     if not tp_given:
-        if sys.stdin.isatty() or asked_source:
+        if interactive:
             TARGET_PL = await asyncio.to_thread(choose_tp)
         else:
             TARGET_PL = None
 
+    labels = {
+        "copy": "COPY (exact signals)",
+        "adaptive": "ADAPTIVE inversion",
+        "best": "BEST (scan all nodes, copy the best, invert the strongest loser)",
+    }
     print(
-        f"Subscribing to '{source}' (step {step}); this child will be step {step + 1}. "
-        f"Mode: {'COPY (exact signals)' if mode == 'copy' else 'ADAPTIVE inversion'}.\n"
+        f"Subscribing via '{source}' (step {step}); this child will be step {step + 1}. "
+        f"Mode: {labels[mode]}.\n"
     )
     await Child(name, source).run()
 
@@ -1472,7 +1802,7 @@ async def amain(args):
 def main():
     args = parse_args(sys.argv[1:])
     if args.help:
-        print(__doc__)
+        print(HELP_TEXT)
         return
     try:
         asyncio.run(amain(args))

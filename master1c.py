@@ -1,59 +1,3 @@
-"""
-Deriv tick-streak bot with session-wide adaptive signal inversion.
-
-PATCHED VERSION. Signal generation, long-loss guard, order execution,
-reporting and logging are unchanged. Changes (search "[FIX]", "[STAKE]" and
-"[DIRECTION]"):
-
-[DIRECTION] Direction-aware adaptive inversion. UP-streak signals and
-      DOWN-streak signals now each own a COMPLETE, independent inversion
-      bucket: virtual win/loss counts, virtual history, real/inverted/
-      non-inverted counters, active threshold, append-only threshold ledger,
-      hysteresis mode and loss-streak counter. The inversion decision is made
-      AFTER the streak direction is known, using ONLY that direction's bucket,
-      so a bad run in one direction can never invert signals of the other.
-      The inversion maths (threshold, hysteresis, ledger, factors) is exactly
-      the same as before, just applied per direction. Every order line now
-      logs the inversion decision (direction, virtual rate, threshold, mode).
-[FIX] UTF-8 stdout. The original crashed with "'charmap' codec can't encode"
-      on Windows when printing emoji. The crash happened AFTER the result was
-      counted but BEFORE release(), so the bot stayed locked on an already
-      resolved contract an d the timeout watchdog then booked phantom
-      ASSUMED LOSSES for it (doubling the stake and corrupting the threshold
-      ledger). Output is now forced to UTF-8 with errors="replace".
-[FIX] assume_loss / timeout watchdog never act on a contract that is already
-      in self.resolved.
-[FIX] on_poc / assume_loss release the circuit in a finally block, so any
-      error after the result is counted can no longer leave the bot locked.
-[FIX] on_connect does not re-subscribe a contract that is already resolved.
-[INVERSION] Dynamic inversion (inversion code only): the hysteresis gap follows the
-      statistical noise of the virtual win rate and widens after recent mode
-      flips; each loss moves the threshold by just enough to flip the mode after
-      a streak target that adapts to the evidence (so factors are sized from the
-      distance to the flip, not a fixed schedule); a small prior stops one or two
-      early trades swinging the rate; a streak breaker backstops runaway loss runs.
-[LADDER] The parent hosts the live registry of the chain parent -> child1 -> child2 ...
-      Children register there (name, feed address, source) and see each node's
-      complete chain when they start; the parent itself is node "parent", step 0.
-[FIX] Threshold windup. The active threshold was base + sum(all ledger deltas),
-      clamped only at the end, so the hidden sum could run far past 20/90 and
-      the threshold then ignored every opposite adjustment (stuck at a bound
-      while losing). The bound is now applied to the running value at each
-      step and every ledger event records the change actually applied; a win
-      reverses exactly what its matching loss really did.
-[STAKE] Optional STAKE_MODE = "bold": each stake is sized so that ONE win
-      lands the session at TARGET_PL (capped by MAX_STAKE and the balance).
-      Default is "martingale" (the original behaviour).
-[STREAKS] Live histograms of loss-streak and win-streak lengths; the three
-      longest lengths of each are shown in every trade report as
-      LS 9x3 8x4 7x8 | WS 5x2 4x3 3x6  (length x times occurred)
-[RUNTIME] Every tick line shows how long the program has been running.
-
-Honest note: the tick data show no exploitable continuation/reversal edge on
-1HZ100V; win rate ~49% vs ~52.6% breakeven at a 90% payout. Stake sizing only
-changes the shape of the outcome distribution, not the expectation.
-"""
-
 import asyncio
 import json
 import math
@@ -67,55 +11,85 @@ from datetime import datetime, timezone
 from statistics import median_low
 import sys
 
-# [FIX] force UTF-8 so emoji in the report can never raise UnicodeEncodeError
+
 for _stream in (sys.stdout, sys.stderr):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
 
+import requests
+
+
+def load_secrets():
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv()
+        return
+    except ImportError:
+        pass
+    path = os.path.join(os.getcwd(), ".env")
+    if not os.path.exists(path):
+        return
+    with open(path, "r", encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if key.startswith("export "):
+                key = key[7:].strip()
+            value = value.strip().strip("'\"")
+            os.environ.setdefault(key, value)
+
+
+load_secrets()
+PAT_TOKEN = os.environ.get("PAT_TOKEN")
+APP_ID = os.environ.get("APP_ID")
+DEMO_ACCOUNT_ID = os.environ.get("DEMO_ACCOUNT_ID") or None
+
 import websockets
 
 from auth import get_ws_url
 from signal_core import infer_market_bias
 
-try:  # optional speed-up: pip install orjson
+try:
     import orjson
 
     loads = orjson.loads
 
     def dumps(obj):
-        return orjson.dumps(obj).decode()  # Deriv expects text frames
+        return orjson.dumps(obj).decode()
 
 except ImportError:
     loads = json.loads
     dumps = json.dumps
 
-# --------------------------------------------------------------------------- #
-# Configuration
-# --------------------------------------------------------------------------- #
+
 ACCOUNT_TYPE = "demo"
 SYMBOLS = ["1HZ100V"]
 CURRENCY = "USD"
 
-STREAK = 3  # target streak length (virtual, includes look-ahead ticks)
-BIAS_WINDOW = 1  # ticks measured after the (virtual) streak completes
+STREAK = 3
+BIAS_WINDOW = 1
 
-LOOKAHEAD = 1  # ticks assumed to continue the streak (0 = legacy behaviour)
-AUTO_LOOKAHEAD = False  # tune LOOKAHEAD from measured entry lag
+LOOKAHEAD = 1
+AUTO_LOOKAHEAD = False
 MAX_LOOKAHEAD = 3
 
-# Per-direction decision guards (0 / 0.0 = same behaviour as before)
-MIN_SAMPLES = 10  # min decided samples in the current direction's bucket
-MIN_EDGE = 0.05  # min gap between reversal and continuation rate (0.05 = 5 pts)
 
-# [SEGMENT] Sliding stats segments (per direction)
+MIN_SAMPLES = 10
+MIN_EDGE = 0.05
+
+
 SEGMENT_ENABLED = True
-SEGMENT_LIMIT = 100  # when decided samples in a direction reach this -> new segment
-SEGMENT_KEEP = 80  # latest decided samples carried over into the new segment
-# Growth per segment = SEGMENT_LIMIT - SEGMENT_KEEP
+SEGMENT_LIMIT = 100
+SEGMENT_KEEP = 80
 
-USE_PROPOSALS = False  # pre-priced proposals: skips server-side pricing on buy
+
+USE_PROPOSALS = False
 PRINT_TICKS = True
 
 BASE_STAKE = 1
@@ -124,81 +98,58 @@ MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 1500.0
 TARGET_PL = float("inf") or 20.0
 
-# [STAKE] "martingale" = original behaviour (x multiplier + RECOVERY sizing).
-#         "bold"       = size every stake so a single win reaches TARGET_PL.
-#                        Fewer, larger bets -> less total volume through the
-#                        negative edge, but a failed session can lose up to
-#                        the whole balance (stake is capped by the balance).
+
 STAKE_MODE = "martingale"
-PAYOUT_RATE = 0.90  # measured from the log: a win pays +0.90 per 1.00 staked
-BOLD_MAX_SESSION_LOSS = None  # e.g. 300.0: stop the bot once net P&L <= -300
+PAYOUT_RATE = 0.90
+BOLD_MAX_SESSION_LOSS = None
 
-# [TIMEOUT] unresolved-contract watchdog
-UNRESOLVED_TIMEOUT_TICKS = 10  # ticks after buy confirmation before querying
-STATUS_QUERY_ENABLED = True  # ask the server for the real contract status first
-QUERY_MAX_FAILURES = 3  # failed status queries before falling back
-ASSUME_LOSS_ON_TIMEOUT = True  # final fallback: count the contract as lost
 
-# [RECOVERY] size the post-win stake so the net P&L is forced positive
+UNRESOLVED_TIMEOUT_TICKS = 10
+STATUS_QUERY_ENABLED = True
+QUERY_MAX_FAILURES = 3
+ASSUME_LOSS_ON_TIMEOUT = True
+
+
 RECOVERY_ENABLED = True
 
-# [LOSSLOG]
+
 LOSS_LOG_ENABLED = False
-LOSS_LOG_FILE = "loss_events.json"  # JSON array, one object per lost trade
+LOSS_LOG_FILE = "loss_events.json"
 WIN_LOG_ENABLED = False
-WIN_LOG_FILE = "win_events.json"  # JSON array, one object per won trade
-TICK_LOG_SIZE = 40  # recent ticks kept in memory for the tape
+WIN_LOG_FILE = "win_events.json"
+TICK_LOG_SIZE = 40
 
-NODE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")  # [LADDER] valid child names
+NODE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
-# [PUBLISH] Live feed for child bots: a local WebSocket server that broadcasts
-# ONLY the final executed signal (CALL / PUT + symbol). Children never see the
-# parent's streaks, thresholds, inversion, stakes, P&L or any other mechanics.
+
 PUBLISH_ENABLED = True
-PUBLISH_HOST = "127.0.0.1"  # "0.0.0.0" only if the child runs on another machine
+PUBLISH_HOST = "127.0.0.1"
 PUBLISH_PORT = 8765
-PUBLISH_TOKEN = "change-me"  # child must send the same token; "" disables the check
+PUBLISH_TOKEN = "change-me"
+PARENT_NAME = os.environ.get("PARENT_NAME", "parent")
+TRADE_HISTORY_SIZE = 100
+RESET_BASE_URL = "https://api.derivws.com/trading/v1/options"
 
-# [INVERT] Adaptive inversion. [DIRECTION] Each streak direction (UP / DOWN)
-# has its OWN virtual win rate, threshold and ledger. The virtual win rate of
-# a direction uses ALL resolved virtual outcomes of that direction.
-# Hysteresis is measured in percentage points.
+
 INVERSION_THRESHOLD = 46.0
-# --- dynamic hysteresis gap (percentage points either side of the threshold) ---
-# gap = (statistical noise of the virtual win rate) x (flip-flop damping):
-#   * noise part: HYSTERESIS_Z standard errors of a win rate near 50% measured on
-#     n samples -> wide while the rate is still noisy, narrow once evidence has
-#     accumulated (clamped to GAP_MIN..GAP_MAX);
-#   * damping: every recent mode flip widens it by FLIP_GAP_BOOST (up to GAP_CAP),
-#     so a market that keeps flipping the mode makes the next flip harder.
+
+
 HYSTERESIS_Z = 1.0
 HYSTERESIS_GAP_MIN = 2.0
 HYSTERESIS_GAP_MAX = 10.0
 HYSTERESIS_GAP_CAP = 15.0
 FLIP_GAP_BOOST = 1.0
-FLIP_DECAY = 0.97  # memory of recent flips; decays on every resolved trade
+FLIP_DECAY = 0.97
 
-# [LONG-LOSS GUARD] After a prolonged losing run, compare the intended
-# execution direction with evidence in the current streak-direction bucket.
-# Symmetric: it can correct either an inversion or a normal signal.
+
 LONG_LOSS_GUARD_ENABLED = True
-LONG_LOSS_GUARD_START = 4  # consecutive settled losses before guard applies
-LONG_LOSS_GUARD_MIN_SAMPLES = 25  # decided outcomes; neutral samples excluded
-LONG_LOSS_GUARD_SUPPORT_RATE = 0.58  # minimum share for the supported direction
-LONG_LOSS_GUARD_MIN_EDGE = 0.10  # supported direction must lead by 10 percentage points
+LONG_LOSS_GUARD_START = 4
+LONG_LOSS_GUARD_MIN_SAMPLES = 25
+LONG_LOSS_GUARD_SUPPORT_RATE = 0.58
+LONG_LOSS_GUARD_MIN_EDGE = 0.10
 
-# [THRESHOLD] Dynamic factors, in percentage points. Every real loss moves the
-# threshold (up if the trade was NOT inverted, down if it WAS) by just enough to
-# flip the mode after about `target` outstanding losses of that type in a row.
-# The size is measured from where the virtual rate and the gap currently sit, so
-# it is gentle when a flip is already near and larger when it is far, always
-# inside FACTOR_MIN..FACTOR_MAX. The target is STREAK_TARGET_BASE, plus 1 per
-# CONVICTION_PP points the virtual rate backs the CURRENT mode (strong evidence
-# -> be more stubborn), plus FLIP_STREAK_BOOST per recent flip (a flip-happy
-# market -> be more stubborn), capped at TARGET_MAX. Every win reverses the
-# matching earlier loss exactly.
-# [DIRECTION] Applied independently inside each direction's ledger.
-SMOOTH_PRIOR = 4  # pseudo-trades at 50% blended into the DECISION rate
+
+SMOOTH_PRIOR = 4
 STREAK_TARGET_BASE = 3.0
 STREAK_TARGET_MAX = 8.0
 CONVICTION_PP = 6.0
@@ -206,26 +157,99 @@ FLIP_STREAK_BOOST = 1.0
 FACTOR_MIN = 1.0
 FACTOR_MAX = 12.0
 FACTOR_EPS = 0.05
-# Streak breaker (backstop): after START straight real losses in a direction's
-# bucket the NEXT signal of that direction is forced to the opposite mode
-# (invert <-> keep), then again every EVERY further losses. The dynamic factors
-# normally flip long before this. 0 disables it.
+
+
 STREAK_BREAK_START = 6
 STREAK_BREAK_EVERY = 3
 THRESHOLD_MIN = 20.0
 THRESHOLD_MAX = 90.0
 THRESHOLD_PRECISION = 6
 
-# The full-session rate is intentional (no WINDOW mode); decisions use it with a
-# small prior (SMOOTH_PRIOR) so the first one or two trades cannot swing it.
+
 VIRTUAL_WIN_RATE_MODE = "ALL"
 
 REQ_TICKS, REQ_BUY, REQ_POC = 1, 5005, 7007
-REQ_POC_QUERY = 7008  # [TIMEOUT] one-shot status query
+REQ_POC_QUERY = 7008
 REQ_PROPOSAL = {"CALL": 8001, "PUT": 8002}
 
 DIRECTIONS = ("UP", "DOWN")
 INVERSE_SIGNAL = {"PUT": "CALL", "CALL": "PUT"}
+
+
+def _reset_session(pat_token, app_id):
+    if not pat_token or not app_id:
+        raise ValueError("PAT_TOKEN and APP_ID are required.")
+    session = requests.Session()
+    session.headers.update(
+        {
+            "Authorization": f"Bearer {pat_token}",
+            "Deriv-App-ID": str(app_id),
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+    )
+    return session
+
+
+def _reset_request(session, method, endpoint):
+    response = session.request(method, f"{RESET_BASE_URL}{endpoint}", timeout=30)
+    if not response.ok:
+        try:
+            error = response.json()
+        except ValueError:
+            error = response.text
+        raise RuntimeError(f"Deriv API error ({response.status_code}): {error}")
+    if not response.content:
+        return {}
+    return response.json()
+
+
+def _reset_find_demo(session, account_id=None):
+    result = _reset_request(session, "GET", "/accounts")
+    data = result.get("data", [])
+    if isinstance(data, dict):
+        accounts = data.get("accounts", [data])
+    elif isinstance(data, list):
+        accounts = data
+    else:
+        accounts = []
+    demo = [a for a in accounts if a.get("account_type") == "demo"]
+    if account_id:
+        demo = [a for a in demo if a.get("account_id") == account_id]
+    if not demo:
+        raise RuntimeError("No matching demo account found.")
+    if len(demo) > 1:
+        raise RuntimeError(
+            f"Multiple demo accounts found: {[a.get('account_id') for a in demo]}. "
+            "Set DEMO_ACCOUNT_ID."
+        )
+    return demo[0]
+
+
+def reset_demo_balance(pat_token, app_id, account_id=None):
+    session = _reset_session(pat_token, app_id)
+    try:
+        account = _reset_find_demo(session, account_id)
+        result = _reset_request(
+            session, "POST", f"/accounts/{account['account_id']}/reset-demo-balance"
+        )
+        return account, result
+    finally:
+        session.close()
+
+
+def is_balance_error(err):
+    if isinstance(err, dict):
+        message = str(err.get("message", ""))
+        code = str(err.get("code", ""))
+    else:
+        message, code = str(err), ""
+    low = message.lower()
+    return (
+        "balance is insufficient" in low
+        or "insufficient balance" in low
+        or code == "InsufficientBalance"
+    )
 
 
 def timestamp(epoch):
@@ -233,17 +257,14 @@ def timestamp(epoch):
 
 
 def new_stats():
-    """Fresh per-direction statistics container."""
     return {d: {"continuation": 0, "reversal": 0, "neutral": 0} for d in DIRECTIONS}
 
 
 def new_history():
-    """Per-direction ordered outcomes of the current segment."""
     return {d: [] for d in DIRECTIONS}
 
 
 def new_segments():
-    """Per-direction segment counter (starts at segment 1)."""
     return {d: 1 for d in DIRECTIONS}
 
 
@@ -292,13 +313,10 @@ def _signed_pct_text(value):
 
 
 def smoothed_rate(wins, losses):
-    """Decision rate in %: the virtual win rate with SMOOTH_PRIOR pseudo-trades at
-    50% blended in, so one or two early trades cannot swing it to 0% / 100%."""
     return 100.0 * (wins + SMOOTH_PRIOR * 0.5) / (wins + losses + SMOOTH_PRIOR)
 
 
 def dynamic_gap(n, flip_score):
-    """Hysteresis gap in percentage points (see the settings for the idea)."""
     noise = HYSTERESIS_Z * 50.0 / math.sqrt(max(n, 1))
     gap = min(HYSTERESIS_GAP_MAX, max(HYSTERESIS_GAP_MIN, noise))
     gap *= 1.0 + FLIP_GAP_BOOST * flip_score
@@ -306,8 +324,7 @@ def dynamic_gap(n, flip_score):
 
 
 def streak_target(rate_s, inverted, flip_score):
-    """How many outstanding same-type losses should be enough to flip the mode."""
-    evidence = (50.0 - rate_s) if inverted else (rate_s - 50.0)  # backing the CURRENT mode
+    evidence = (50.0 - rate_s) if inverted else (rate_s - 50.0)
     extra = max(0.0, evidence) / CONVICTION_PP
     return min(
         STREAK_TARGET_MAX, STREAK_TARGET_BASE + extra + FLIP_STREAK_BOOST * flip_score
@@ -315,23 +332,16 @@ def streak_target(rate_s, inverted, flip_score):
 
 
 def dynamic_loss_factor(rate_s, gap, threshold, inverted, position, flip_score):
-    """Size (pp) of the threshold step for one real loss.
-
-    `need` is how far the threshold must still move before the mode flips (the
-    rate has to clear the threshold by the gap); the step is that distance
-    spread over the losses still allowed by the streak target.
-    """
     target = streak_target(rate_s, inverted, flip_score)
-    if inverted:  # lower the threshold until rate >= threshold + gap
+    if inverted:
         need = threshold - (rate_s - gap)
-    else:  # raise the threshold until rate <= threshold - gap
+    else:
         need = (rate_s + gap) - threshold
     remaining = max(1.0, target - (position - 1))
     factor = max(0.0, need) / remaining + FACTOR_EPS
-    return round(min(FACTOR_MAX, max(FACTOR_MIN, factor)), 2)  # tidy 2-decimal steps
+    return round(min(FACTOR_MAX, max(FACTOR_MIN, factor)), 2)
 
 
-# Validate the adaptive inversion/threshold configuration at startup.
 def validate_adaptive_config():
     if not (0.0 <= INVERSION_THRESHOLD <= 100.0):
         raise ValueError("INVERSION_THRESHOLD must be between 0 and 100")
@@ -371,7 +381,7 @@ def validate_adaptive_config():
         raise ValueError("LONG_LOSS_GUARD_SUPPORT_RATE must be between 0 and 1")
     if not (0.0 <= LONG_LOSS_GUARD_MIN_EDGE <= 1.0):
         raise ValueError("LONG_LOSS_GUARD_MIN_EDGE must be between 0 and 1")
-    # [STAKE]
+
     if STAKE_MODE not in ("martingale", "bold"):
         raise ValueError('STAKE_MODE must be "martingale" or "bold"')
     if not (0.0 < PAYOUT_RATE <= 2.0):
@@ -383,14 +393,11 @@ def validate_adaptive_config():
 validate_adaptive_config()
 
 
-# --------------------------------------------------------------------------- #
-# State containers
-# --------------------------------------------------------------------------- #
 @dataclass(slots=True)
 class Window:
     direction: str
-    start_price: float | None  # None until the window opens
-    wait: int  # ticks left before the window opens
+    start_price: float | None
+    wait: int
     ticks_seen: int = 0
 
 
@@ -401,16 +408,15 @@ class SymbolState:
     count: int = 0
     alerted: bool = False
     tick_idx: int = 0
-    recent: deque = field(default_factory=lambda: deque(maxlen=30))  # (epoch, idx)
+    recent: deque = field(default_factory=lambda: deque(maxlen=30))
     windows: list = field(default_factory=list)
     stats: dict = field(default_factory=new_stats)
-    history: dict = field(default_factory=new_history)  # [SEGMENT]
-    segments: dict = field(default_factory=new_segments)  # [SEGMENT]
-    # [LOSSLOG] rolling tape: {"idx", "epoch", "price", "dir", "cnt"}
+    history: dict = field(default_factory=new_history)
+    segments: dict = field(default_factory=new_segments)
+
     tick_log: deque = field(default_factory=lambda: deque(maxlen=TICK_LOG_SIZE))
 
     def reset_stream(self):
-        """Clear tick state after a reconnect (stats are kept for the session)."""
         self.prev = None
         self.direction = None
         self.count = 0
@@ -422,39 +428,32 @@ class SymbolState:
 @dataclass(slots=True)
 class Order:
     symbol: str
-    contract_type: str  # the signal actually executed
+    contract_type: str
     signal_idx: int
     t_sent: float
     contract_id: int | None = None
-    signal: dict | None = None  # [LOSSLOG] snapshot when the signal fired
-    confirm_idx: int | None = None  # [LOSSLOG] tick idx when the buy was confirmed
-    query_attempts: int = 0  # [TIMEOUT] status queries sent
-    query_failures: int = 0  # [TIMEOUT] queries that errored / unanswered / unsettled
-    query_outstanding: bool = False  # [TIMEOUT] a query is awaiting its answer
-    original_signal: str | None = None  # [INVERT] signal returned by infer_market_bias
-    inverted: bool = False  # [INVERT] fixed at creation, never changed afterwards
-    long_loss_guard: dict | None = None  # [LONG-LOSS GUARD] execution-time evidence
-    direction: str | None = None  # [DIRECTION] streak direction that owns the bucket
+    signal: dict | None = None
+    confirm_idx: int | None = None
+    query_attempts: int = 0
+    query_failures: int = 0
+    query_outstanding: bool = False
+    original_signal: str | None = None
+    inverted: bool = False
+    long_loss_guard: dict | None = None
+    direction: str | None = None
 
 
 class InversionBucket:
-    """[DIRECTION] Complete adaptive-inversion state for ONE streak direction.
-
-    Holds exactly what used to be session-wide on the Bot: the real / virtual /
-    inverted / non-inverted counters, the append-only threshold ledger, the
-    active threshold, the hysteresis mode and the loss-streak counter.
-    """
 
     def __init__(self):
-        # real / virtual outcome accounting
+
         self.real_wins = self.real_losses = 0
         self.virtual_wins = self.virtual_losses = 0
-        self.virtual_history = []  # append-only: True = original signal would win
+        self.virtual_history = []
         self.inv_wins = self.inv_losses = 0
         self.noninv_wins = self.noninv_losses = 0
 
-        # [THRESHOLD] append-only event ledger. A loss event is never removed;
-        # a win marks its matching loss reversed and appends a compensating event.
+
         self.baseline_threshold = _round_pct(INVERSION_THRESHOLD)
         self.active_threshold = self.baseline_threshold
         self.inversion_mode = False
@@ -462,61 +461,59 @@ class InversionBucket:
         self.threshold_event_id = 0
         self.threshold_loss_streak = 0
         self.last_threshold_change = None
-        # still-unreversed loss events per type (inverted True/False); the newest
-        # is always the top of the stack, so a win finds its loss in O(1)
+
+
         self._open = {True: [], False: []}
-        self.loss_run = 0  # consecutive real losses in this bucket
+        self.loss_run = 0
         self.win_run = 0
-        self.kick = None  # streak-breaker override for the next trade only
-        self.flip_score = 0.0  # decaying count of recent mode flips
+        self.kick = None
+        self.flip_score = 0.0
 
 
-# ------------------------------ --------------------------------------------- #
-# Bot
-# --------------------------------------------------------------------------- #
 class Bot:
     def __init__(self):
         self.ws = None
         self.reconnects = 0
         self.symbols = {s: SymbolState() for s in SYMBOLS}
-        self.start_time = time.monotonic()  # [RUNTIME] program start
+        self.start_time = time.monotonic()
 
-        # look-ahead calibration
+
         self.lookahead = LOOKAHEAD
         self.lag_samples = deque(maxlen=5)
 
-        # order tracking
-        self.busy = False  # True from "send" until resolved / failed
+
+        self.busy = False
         self.order = None
         self.resolved = set()
-        self.assumed_losses = set()  # [TIMEOUT] contracts counted as assumed losses
-        self.proposals = {}  # (symbol, contract_type) -> (proposal_id, stake)
+        self.assumed_losses = set()
+        self.proposals = {}
 
-        # money management
+
         self.stake = BASE_STAKE
         self.mg_step = 0
-        self.balance = None  # [STAKE] last known account balance
+        self.balance = None
 
-        # statistics
+
         self.wins = self.losses = self.unresolved = 0
         self.net_pl = self.max_pl = self.min_pl = 0.0
         self.win_streak = self.loss_streak = 0
         self.longest_win = self.longest_loss = 0
         self.target_hits = 0
         self.basket = 0.0
-        self.min_bankroll = BASE_STAKE  # [RECOVERY] peak (deficit + next stake)
-        self.loss_streak_counts = {}  # [STREAKS] streak length -> times occurred
-        self.win_streak_counts = {}  # [STREAKS] streak length -> times occurred
-        self.clients = {}  # [PUBLISH] child websocket -> outgoing queue
-        self.registry = {}  # [LADDER] child name -> {host, port, source}
+        self.min_bankroll = BASE_STAKE
+        self.loss_streak_counts = {}
+        self.win_streak_counts = {}
+        self.clients = {}
+        self.recent_trades = deque(maxlen=TRADE_HISTORY_SIZE)
+        self.resetting = False
+        self.balance_resets = 0
+        self.registry = {}
 
-        # [INVERT] / [DIRECTION] one independent inversion bucket per streak
-        # direction. contract_id -> immutable original/executed/inverted/direction
-        # metadata is kept in trade_meta until the contract resolves.
+
         self.trade_meta = {}
         self.inv = {d: InversionBucket() for d in DIRECTIONS}
 
-    # ----------------------------------------------------------------- utils
+
     def trigger_count(self):
         return max(1, STREAK - self.lookahead)
 
@@ -527,25 +524,23 @@ class Bot:
     async def send(self, payload):
         await self.ws.send(dumps(payload))
 
-    # [RUNTIME] ---------------------------------------------------------
+
     def uptime_text(self):
-        """Elapsed program run time as a duration, e.g. '1h 02m 05s'."""
         s = int(time.monotonic() - self.start_time)
         d, s = divmod(s, 86400)
         h, s = divmod(s, 3600)
         m, s = divmod(s, 60)
         return (f"{d}d " if d else "") + f"{h}h {m:02d}m {s:02d}s"
 
-    # [PUBLISH] ---------------------------------------------------------
+
     def publish(self, event):
-        """Broadcast one event to every connected child. Never blocks, never raises."""
         if not self.clients:
             return
         try:
             event["ts"] = time.time()
             msg = dumps(event)
             for q in list(self.clients.values()):
-                if q.full():  # slow child: drop its oldest message
+                if q.full():
                     try:
                         q.get_nowait()
                     except asyncio.QueueEmpty:
@@ -553,6 +548,43 @@ class Bot:
                 q.put_nowait(msg)
         except Exception as error:
             print(f"[PUBLISH] failed: {str(error)}")
+
+    def history_event(self):
+        return {
+            "type": "history",
+            "from": PARENT_NAME,
+            "step": 0,
+            "trades": list(self.recent_trades),
+            "wins": self.wins,
+            "losses": self.losses,
+            "net_pl": round(self.net_pl, 2),
+            "ts": time.time(),
+        }
+
+    def publish_trade(self, contract_id, symbol, executed, original, inverted, stake, profit, won, assumed=False):
+        try:
+            event = {
+                "type": "trade",
+                "from": PARENT_NAME,
+                "step": 0,
+                "id": contract_id,
+                "symbol": symbol,
+                "contract": executed,
+                "original": original,
+                "inverted": bool(inverted),
+                "won": bool(won),
+                "profit": round(float(profit), 2),
+                "stake": round(float(stake), 2),
+                "assumed": bool(assumed),
+                "wins": self.wins,
+                "losses": self.losses,
+                "net_pl": round(self.net_pl, 2),
+                "ts": time.time(),
+            }
+            self.recent_trades.append(dict(event))
+            self.publish(event)
+        except Exception as error:
+            print(f"[PUBLISH] trade broadcast failed: {str(error)}")
 
     async def _pump(self, ws, q):
         try:
@@ -562,7 +594,6 @@ class Bot:
             pass
 
     async def client_handler(self, ws, *_):
-        """One connected child: authenticate, say hello, then stream signals."""
         name = "child"
         ok = not PUBLISH_TOKEN
         msg = None
@@ -577,7 +608,7 @@ class Bot:
             await ws.close(1008, "unauthorized")
             return
         if isinstance(msg, dict) and msg.get("role") == "registry":
-            await self.registry_handler(ws, msg)  # [LADDER] list / register
+            await self.registry_handler(ws, msg)
             return
 
         q = asyncio.Queue(maxsize=200)
@@ -586,10 +617,18 @@ class Bot:
         pump = None
         try:
             await ws.send(
-                dumps({"type": "hello", "ts": time.time()})
+                dumps(
+                    {
+                        "type": "hello",
+                        "name": PARENT_NAME,
+                        "step": 0,
+                        "ts": time.time(),
+                    }
+                )
             )
+            await ws.send(dumps(self.history_event()))
             pump = asyncio.create_task(self._pump(ws, q))
-            async for _ in ws:  # children may send acks; they are ignored
+            async for _ in ws:
                 pass
         except websockets.ConnectionClosed:
             pass
@@ -599,14 +638,11 @@ class Bot:
             self.clients.pop(ws, None)
             print(f"[PUBLISH] child '{name}' disconnected ({len(self.clients)} left)")
 
-    # [LADDER] ----------------------------------------------------------
+
     def registry_chain(self, name):
-        """Chain of node names from the parent down to `name` (the direction the
-        signal flows) and whether it reaches the parent. An upstream node that
-        has left shows as 'x (offline)'."""
         up, cur, seen, connected = [name], name, {name}, False
         while True:
-            if cur == "parent":
+            if cur == PARENT_NAME:
                 connected = True
                 break
             node = self.registry.get(cur)
@@ -614,7 +650,7 @@ class Bot:
                 up[-1] = f"{cur} (offline)"
                 break
             cur = node["source"]
-            if cur in seen:  # defensive: never loop
+            if cur in seen:
                 break
             seen.add(cur)
             up.append(cur)
@@ -622,15 +658,14 @@ class Bot:
         return up, connected
 
     def registry_nodes(self):
-        """The parent (step 0) plus every registered child, each with its chain."""
         nodes = [
             {
-                "name": "parent",
+                "name": PARENT_NAME,
                 "host": PUBLISH_HOST,
                 "port": PUBLISH_PORT,
                 "source": None,
                 "step": 0,
-                "path": ["parent"],
+                "path": [PARENT_NAME],
                 "connected": True,
             }
         ]
@@ -650,8 +685,6 @@ class Bot:
         return nodes
 
     async def registry_handler(self, ws, msg):
-        """A child asking for the ladder ("list") or joining it ("register").
-        A registration lives exactly as long as its connection."""
         op = msg.get("op")
         if op == "list":
             await ws.send(dumps({"type": "nodes", "nodes": self.registry_nodes()}))
@@ -668,17 +701,17 @@ class Bot:
         except (TypeError, ValueError):
             port = 0
         problem = None
-        if not NODE_NAME_RE.match(name) or name == "parent":
-            problem = f"invalid name '{name}' (1-24 letters, digits, '-' or '_'; 'parent' is reserved)"
+        if not NODE_NAME_RE.match(name) or name == PARENT_NAME:
+            problem = f"invalid name '{name}' (1-24 letters, digits, '-' or '_'; '{PARENT_NAME}' is reserved)"
         elif name in self.registry:
             problem = f"the name '{name}' is already on the ladder"
         elif not host or not (1 <= port <= 65535):
             problem = "invalid feed address"
-        elif source != "parent" and source not in self.registry:
+        elif source != PARENT_NAME and source not in self.registry:
             problem = f"'{source}' is not an active node"
-        else:  # a node may never (indirectly) subscribe to itself
+        else:
             cur, seen = source, set()
-            while cur != "parent":
+            while cur != PARENT_NAME:
                 if cur == name or cur in seen:
                     problem = "that subscription would create a loop"
                     break
@@ -706,7 +739,7 @@ class Bot:
                     }
                 )
             )
-            async for raw in ws:  # held open; it may also ask for the list
+            async for raw in ws:
                 try:
                     m = loads(raw)
                 except Exception:
@@ -722,10 +755,9 @@ class Bot:
                 del self.registry[name]
                 print(f"[LADDER] '{name}' left the ladder")
 
-    # [STREAKS] ---------------------------------------------------------
+
     @staticmethod
     def count_streak(counts, previous, current):
-        """Move one streak from length `previous` to `current` in a histogram."""
         if previous > 0:
             left = counts.get(previous, 0) - 1
             if left > 0:
@@ -735,7 +767,6 @@ class Bot:
         counts[current] = counts.get(current, 0) + 1
 
     def streak_line(self):
-        """e.g. 'LS 9x3 8x4 7x8 | WS 5x2 4x3 3x6' (length x times, top three)."""
         parts = []
         for label, counts in (
             ("LS", self.loss_streak_counts),
@@ -766,10 +797,8 @@ class Bot:
         parts = [cls._bucket_text(d, stats[d]) for d in DIRECTIONS]
         return f"SESSION BIAS | {symbol} | " + "  ||  ".join(parts)
 
-    # [INVERT] / [DIRECTION] --------------------------------------------
+
     def virtual_rate_pct(self, direction):
-        """Full-session virtual win rate of ONE direction, or None before its
-        first resolution."""
         b = self.inv[direction]
         total = b.virtual_wins + b.virtual_losses
         if total == 0:
@@ -785,7 +814,6 @@ class Bot:
         return _round_pct(dynamic_gap(b.virtual_wins + b.virtual_losses, b.flip_score))
 
     def inversion_active(self, direction):
-        """Raw threshold comparison for one direction, for reporting only."""
         b = self.inv[direction]
         if b.virtual_wins + b.virtual_losses == 0:
             return False
@@ -794,13 +822,9 @@ class Bot:
         )
 
     def decide_inversion(self, direction):
-        """Hysteresis on the direction's full-session virtual win rate, with the
-        dynamic gap. Only the bucket of the given (already established) streak
-        direction is read and updated; the other direction is never touched.
-        Idempotent until the next result."""
         b = self.inv[direction]
         previous = b.inversion_mode
-        if b.kick is not None:  # streak breaker: forced flip for one trade
+        if b.kick is not None:
             b.inversion_mode = b.kick
         elif b.virtual_wins + b.virtual_losses == 0:
             b.inversion_mode = False
@@ -810,13 +834,12 @@ class Bot:
                 b.inversion_mode = True
             elif rate >= b.active_threshold + gap:
                 b.inversion_mode = False
-            # inside the band, retain the previous state; no data is discarded
+
         if b.inversion_mode != previous:
             b.flip_score += 1.0
         return b.inversion_mode
 
     def inversion_reason(self, direction):
-        """Why the direction's bucket is in its current mode."""
         b = self.inv[direction]
         if b.kick is not None:
             return (
@@ -838,7 +861,6 @@ class Bot:
         )
 
     def inversion_decision_text(self, direction, original_signal, requested):
-        """One-line log of the inversion decision for this direction."""
         b = self.inv[direction]
         rate = self.virtual_rate_pct(direction)
         rate_text = "n/a" if rate is None else f"{rate:.1f}%"
@@ -852,13 +874,6 @@ class Bot:
         )
 
     def evaluate_long_loss_guard(self, direction, bucket, intended_signal):
-        """Choose the direction supported by local bias during a long loss run.
-
-        UP continuation / DOWN reversal support CALL. DOWN continuation /
-        UP reversal support PUT. Neutral outcomes are excluded. The guard only
-        overrides a signal when evidence is sufficiently sampled, clears both
-        support and edge thresholds, and disagrees with the intended trade.
-        """
         continuation = bucket["continuation"]
         reversal = bucket["reversal"]
         decided = continuation + reversal
@@ -916,8 +931,6 @@ class Bot:
         return evidence
 
     def record_virtual_outcome(self, direction, virtual_win):
-        """Append exactly one original-signal outcome to the direction's
-        bucket; lifetime totals never shrink."""
         b = self.inv[direction]
         outcome = bool(virtual_win)
         b.virtual_history.append(outcome)
@@ -926,10 +939,8 @@ class Bot:
         else:
             b.virtual_losses += 1
 
-    # [THRESHOLD] (per direction) ---------------------------------------
+
     def reversed_loss_event_ids(self, direction):
-        """IDs of loss events (in this direction's ledger) that have a
-        corresponding reversal event."""
         return {
             event["reverses_event_id"]
             for event in self.inv[direction].threshold_ledger
@@ -940,14 +951,6 @@ class Bot:
         return len(self.inv[direction]._open[bool(inverted)])
 
     def apply_threshold_delta(self, direction, delta):
-        """Move the direction's threshold by `delta`, saturating at
-        THRESHOLD_MIN / THRESHOLD_MAX. Returns the change actually applied.
-
-        [FIX] The bound is enforced on the RUNNING value at every step, never on
-        the sum of all past ledger events. Clamping the sum let it wind up far
-        beyond a bound (e.g. a hidden +40 at a 90% cap), after which the
-        threshold ignored every opposite adjustment and stayed pinned.
-        """
         b = self.inv[direction]
         before = b.active_threshold
         b.active_threshold = _round_pct(
@@ -956,11 +959,9 @@ class Bot:
         return _round_pct(b.active_threshold - before)
 
     def update_threshold(self, direction, inverted, won):
-        """Append one real outcome and its exact threshold effect to the
-        ledger of the trade's own streak direction."""
         b = self.inv[direction]
         inverted = bool(inverted)
-        b.kick = None  # a kick only ever applies to the single trade after it
+        b.kick = None
         b.flip_score *= FLIP_DECAY
         b.threshold_event_id += 1
 
@@ -968,7 +969,7 @@ class Bot:
             b.threshold_loss_streak = 0
             b.win_run += 1
             b.loss_run = 0
-            stack = b._open[inverted]  # newest unreversed loss of this type
+            stack = b._open[inverted]
             match = stack.pop() if stack else None
 
             if match is None:
@@ -1048,7 +1049,7 @@ class Bot:
             "position": position,
             "factor": factor,
         }
-        # streak breaker (backstop): force the opposite mode for the next trade
+
         if (
             STREAK_BREAK_START > 0
             and b.loss_run >= STREAK_BREAK_START
@@ -1075,13 +1076,6 @@ class Bot:
         return f"0.0% (win: no unreversed {side} loss adjustment exists)"
 
     def record_inversion_result(self, meta, status):
-        """
-        Update real / virtual / inverted / non-inverted counters for ONE
-        resolved trade in the bucket of the trade's own streak direction, and
-        feed that direction's [THRESHOLD] detector.  Callers guarantee a single
-        call per contract (the `resolved` set guards the normal path,
-        assume_loss marks the contract resolved first).
-        """
         if status not in ("won", "lost") or meta is None:
             return
         direction = meta.get("direction")
@@ -1095,19 +1089,17 @@ class Bot:
         won = status == "won"
         inverted = meta["inverted"]
 
-        # real: what actually happened
+
         if won:
             b.real_wins += 1
         else:
             b.real_losses += 1
 
-        # virtual: what the ORIGINAL signal would have done.  A non-inverted
-        # trade is the original signal; an inverted trade is its opposite, so
-        # the outcome is reversed.
+
         virtual_win = won != inverted
         self.record_virtual_outcome(direction, virtual_win)
 
-        # inverted / non-inverted: actual outcomes
+
         if inverted:
             if won:
                 b.inv_wins += 1
@@ -1119,11 +1111,10 @@ class Bot:
             else:
                 b.noninv_losses += 1
 
-        # [THRESHOLD] real outcome + the trade's own stored execution flag
+
         self.update_threshold(direction, inverted, won)
 
     def inversion_report(self, meta, status, contract_id):
-        """Report adaptive state after counters include the current trade."""
         if status not in ("lost", "won"):
             return
         if meta is None:
@@ -1137,7 +1128,7 @@ class Bot:
             return
         b = self.inv[direction]
         outcome = "WIN" if status == "won" else "LOSS"
-        # decide both buckets so the "next signal" state is current for each
+
         modes = {d: ("ON" if self.decide_inversion(d) else "OFF") for d in DIRECTIONS}
         rate = self.virtual_rate_pct(direction)
         print("   ---------------- ADAPTIVE INVERSION ----------------")
@@ -1177,7 +1168,7 @@ class Bot:
             f"   Inversion for next {direction}-streak signal: "
             f"{modes[direction]} ({reason})"
         )
-        # overview of every direction bucket (read-only, no cross-influence)
+
         for d in DIRECTIONS:
             o = self.inv[d]
             r = self.virtual_rate_pct(d)
@@ -1190,18 +1181,12 @@ class Bot:
             )
         print("   ----------------------------------------------------")
 
-    # [SEGMENT] ---------------------------------------------------------
+
     @staticmethod
     def segment_text(st):
-        """e.g. 'UP seg 2 | DOWN seg 1'"""
         return " | ".join(f"{d} seg {st.segments[d]}" for d in DIRECTIONS)
 
     def roll_segment(self, st, symbol, direction, epoch, logs):
-        """
-        If this direction's decided samples reached SEGMENT_LIMIT, rebuild its
-        stats from the latest SEGMENT_KEEP decided outcomes and start the next
-        segment.
-        """
         if not SEGMENT_ENABLED or SEGMENT_LIMIT <= 0:
             return
 
@@ -1221,7 +1206,7 @@ class Bot:
                 kept_decided += 1
         kept.reverse()
 
-        # rebuild the bucket from the carried-over outcomes only
+
         bucket["continuation"] = bucket["reversal"] = bucket["neutral"] = 0
         for outcome in kept:
             bucket[outcome] += 1
@@ -1238,7 +1223,7 @@ class Bot:
             f"(+{SEGMENT_LIMIT - kept_decided} samples)"
         )
 
-    # [LOSSLOG] ---------------------------------------------------------
+
     def build_signal_info(
         self,
         st,
@@ -1251,7 +1236,6 @@ class Bot:
         inverted=False,
         long_loss_guard=None,
     ):
-        """Light snapshot of the signal tick. Called AFTER the order is sent."""
         try:
             bucket = st.stats[direction]
             last = st.tick_log[-1]
@@ -1261,9 +1245,9 @@ class Bot:
                 "real_streak": st.count,
                 "assumed": look,
                 "contract": contract_type,
-                "original_signal": original_signal,  # [INVERT]
-                "inverted": inverted,  # [INVERT]
-                "long_loss_guard": long_loss_guard,  # [LONG-LOSS GUARD]
+                "original_signal": original_signal,
+                "inverted": inverted,
+                "long_loss_guard": long_loss_guard,
                 "stake": self.stake,
                 "step": self.mg_step,
                 "mode": mode,
@@ -1286,14 +1270,13 @@ class Bot:
         return None
 
     def build_trade_record(self, order, poc, contract_id, kind):
-        """Compact checkpoint report for one resolved trade (kind: loss / win)."""
         st = self.symbols.get(order.symbol) if order is not None else None
         sig = order.signal if order is not None else None
 
         base = {
             "logged_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             f"{kind}_no": self.losses if kind == "loss" else self.wins,
-            # consecutive-result count INCLUDING this trade (apply_result has run)
+
             f"on_{kind}_streak": (
                 self.loss_streak if kind == "loss" else self.win_streak
             ),
@@ -1315,7 +1298,7 @@ class Bot:
         entry_spot = _to_float(poc.get("entry_spot"))
         exit_spot = _to_float(poc.get("exit_spot"))
 
-        # ---- locate the real entry tick (epoch match, else price match) ----
+
         entry_t = None
         for t in st.tick_log:
             if (
@@ -1331,7 +1314,7 @@ class Bot:
                     entry_t = t
                     break
 
-        # ---- locate the exit tick ----
+
         exit_t = None
         if entry_t is not None:
             for t in st.tick_log:
@@ -1353,7 +1336,7 @@ class Bot:
             else None
         )
 
-        # ---- direction checks ----
+
         exp_ok = None if exp_t is None else exp_t["dir"] == sdir
         entry_ok = None if entry_t is None else entry_t["dir"] == sdir
         virtual_held = None
@@ -1361,7 +1344,7 @@ class Bot:
             between = [t for t in st.tick_log if sig_idx < t["idx"] <= entry_t["idx"]]
             virtual_held = bool(between) and all(t["dir"] == sdir for t in between)
 
-        # ---- tape: streak start -> exit, tagged ----
+
         start_idx = sig_idx - sig["real_streak"] + 1
         end_idx = exit_t["idx"] if exit_t is not None else st.tick_idx
         tags = {}
@@ -1389,9 +1372,9 @@ class Bot:
             "price": sig_t["price"] if sig_t else None,
             "streak": f"{sdir} real {sig['real_streak']} + assumed {look}",
             "order": f"{sig['contract']} stake {sig['stake']:.2f} step {sig['step']} ({sig['mode']})",
-            "original_signal": sig.get("original_signal"),  # [INVERT]
-            "executed_signal": sig["contract"],  # [INVERT]
-            "inverted": "YES" if sig.get("inverted") else "NO",  # [INVERT]
+            "original_signal": sig.get("original_signal"),
+            "executed_signal": sig["contract"],
+            "inverted": "YES" if sig.get("inverted") else "NO",
             "bias": sig["bias"],
         }
         record["2_expected_tick"] = {
@@ -1439,7 +1422,6 @@ class Bot:
 
     @staticmethod
     def save_record(record, path):
-        """Append one record to the JSON array file (atomic replace)."""
         data = []
         if os.path.exists(path):
             try:
@@ -1460,7 +1442,6 @@ class Bot:
         os.replace(tmp, path)
 
     def log_trade(self, order, poc, contract_id, status):
-        """Never raises: logging must not disturb trading."""
         if status == "lost":
             kind, enabled, path, count = (
                 "loss",
@@ -1481,15 +1462,14 @@ class Bot:
         except Exception as error:
             print(f"[LOSSLOG] failed to save {kind} record: {str(error)}")
 
-    # ------------------------------------------------------------ tick logic
+
     def update_windows(self, st, symbol, price, epoch, logs):
-        """Resolve bias windows. Pure computation; log lines are buffered."""
         if not st.windows:
             return
 
         keep = []
         for w in st.windows:
-            if w.start_price is None:  # still waiting for the entry tick
+            if w.start_price is None:
                 w.wait -= 1
                 if w.wait <= 0:
                     w.start_price = price
@@ -1509,9 +1489,9 @@ class Bot:
             else:
                 outcome = "reversal"
 
-            # per-direction bucket
+
             st.stats[w.direction][outcome] += 1
-            st.history[w.direction].append(outcome)  # [SEGMENT]
+            st.history[w.direction].append(outcome)
 
             logs.append(
                 f"\nBIAS RESULT | {timestamp(epoch)} | {symbol} | "
@@ -1521,7 +1501,7 @@ class Bot:
             )
             logs.append(self.stats_line(symbol, st.stats))
 
-            # [SEGMENT] slide the stats if this direction hit the limit
+
             self.roll_segment(st, symbol, w.direction, epoch, logs)
 
         st.windows = keep
@@ -1539,7 +1519,7 @@ class Bot:
         st.recent.append((epoch, st.tick_idx))
         prev, st.prev = st.prev, price
 
-        # [LOSSLOG] rolling tape (observational only); "cnt" is filled below
+
         if prev is None:
             tape_dir = "-"
         elif price > prev:
@@ -1558,7 +1538,7 @@ class Bot:
             }
         )
 
-        # [TIMEOUT] watchdog: free the circuit if a contract never resolved
+
         await self.check_unresolved_timeout(st, symbol)
 
         if prev is None:
@@ -1572,7 +1552,7 @@ class Bot:
             direction = "UP"
         elif price < prev:
             direction = "DOWN"
-        else:  # flat tick breaks the streak
+        else:
             st.direction, st.count, st.alerted = None, 0, False
             if logs:
                 print("\n".join(logs))
@@ -1583,16 +1563,14 @@ class Bot:
         else:
             st.direction, st.count, st.alerted = direction, 1, False
 
-        st.tick_log[-1]["cnt"] = st.count  # [LOSSLOG]
+        st.tick_log[-1]["cnt"] = st.count
 
         note = ""
         if st.count >= self.trigger_count() and not st.alerted:
             st.alerted = True
             look = self.lookahead
 
-            # Bias window mirrors the real trade: opens on the entry tick
-            # (look ticks from now) and closes BIAS_WINDOW ticks later.
-            # It is recorded in the bucket of this streak's direction.
+
             st.windows.append(Window(direction, price if look == 0 else None, look))
 
             contract_type = infer_market_bias(
@@ -1605,16 +1583,16 @@ class Bot:
             bucket = st.stats[direction]
             decided = bucket["continuation"] + bucket["reversal"]
 
-            # ---- hot path: send BEFORE any printing ----
+
             if contract_type == "SKIP":
                 note = f" | [SKIP] {direction} bias not decisive (N={decided})"
+            elif self.resetting:
+                note = " | [SKIP] resetting demo balance"
             elif self.busy:
                 note = " | [SKIP] contract still open"
             else:
-                # [INVERT] / [DIRECTION] the streak direction is established
-                # first; the inversion decision then uses ONLY that direction's
-                # bucket (virtual rate, threshold, ledger, hysteresis mode).
-                # SKIP never reaches this branch, so it can never be inverted.
+
+
                 original_signal = contract_type
                 inversion_requested = (
                     original_signal in INVERSE_SIGNAL
@@ -1623,8 +1601,8 @@ class Bot:
                 inversion_text = self.inversion_decision_text(
                     direction, original_signal, inversion_requested
                 )
-                # Apply inversion first, then compare the intended execution
-                # with symmetric directional evidence during a long loss run.
+
+
                 contract_type = (
                     INVERSE_SIGNAL[original_signal]
                     if inversion_requested
@@ -1638,7 +1616,7 @@ class Bot:
                     if guard["triggered"]:
                         contract_type = guard["supported_signal"]
 
-                # Track the actual execution relative to the original signal.
+
                 inverted = contract_type != original_signal
 
                 mode = await self.place_order(
@@ -1647,21 +1625,22 @@ class Bot:
                     st.tick_idx,
                     original_signal,
                     inverted,
-                    direction,  # [DIRECTION]
+                    direction,
                 )
                 if self.order is not None:
                     self.order.long_loss_guard = guard
-                    self.publish(  # [PUBLISH] bare signal only, before any printing
+                    self.publish(
                         {
                             "type": "signal",
                             "symbol": symbol,
                             "contract": contract_type,
-                            "from": "parent",
+                            "from": PARENT_NAME,
+                            "path": [PARENT_NAME],
                             "step": 0,
                         }
                     )
 
-                # [LOSSLOG] attach the signal snapshot AFTER the send
+
                 if LOSS_LOG_ENABLED and self.order is not None:
                     self.order.signal = self.build_signal_info(
                         st,
@@ -1678,9 +1657,9 @@ class Bot:
                 note = (
                     f" | [ORDER {contract_type}] stake {self.stake:.2f} {CURRENCY} | "
                     f"step {self.mg_step} | {mode} | {direction}-bias N={decided} | "
-                    f"seg {st.segments[direction]}"  # [SEGMENT]
-                    f" | orig {original_signal} inv {'YES' if inverted else 'NO'}"  # [INVERT]
-                    f" | {inversion_text}"  # [DIRECTION] inversion decision
+                    f"seg {st.segments[direction]}"
+                    f" | orig {original_signal} inv {'YES' if inverted else 'NO'}"
+                    f" | {inversion_text}"
                 )
                 if inverted and not inversion_requested:
                     note += " | (executed opposite of original via LONG-LOSS GUARD)"
@@ -1728,7 +1707,7 @@ class Bot:
         if logs:
             print("\n".join(logs))
 
-    # --------------------------------------------------------------- orders
+
     async def place_order(
         self,
         symbol,
@@ -1761,20 +1740,19 @@ class Bot:
             }
             mode = "direct"
 
-        # Flag first, send second: no window for a duplicate order.
+
         self.busy = True
         self.order = Order(symbol, contract_type, signal_idx, time.monotonic())
-        # [INVERT] stored explicitly at creation; never derived from the outcome
+
         self.order.original_signal = (
             original_signal if original_signal is not None else contract_type
         )
         self.order.inverted = bool(inverted)
-        self.order.direction = direction  # [DIRECTION] owning bucket, fixed now
+        self.order.direction = direction
         await self.send(payload)
         return mode
 
     async def refresh_proposals(self):
-        """(Re)subscribe CALL/PUT proposals at the current stake."""
         self.proposals.clear()
         await self.send({"forget_all": "proposal"})
         for symbol in SYMBOLS:
@@ -1802,7 +1780,7 @@ class Bot:
             key = (echo["underlying_symbol"], echo["contract_type"])
         except (KeyError, TypeError, ValueError):
             return
-        if stake == self.stake and prop.get("id"):  # ignore stale stakes
+        if stake == self.stake and prop.get("id"):
             self.proposals[key] = (prop["id"], stake)
 
     async def subscribe_contract(self, contract_id):
@@ -1827,23 +1805,23 @@ class Bot:
 
         order.contract_id = int(contract_id)
 
-        # [INVERT] keep the inversion record tied to the contract until it resolves
+
         self.trade_meta[order.contract_id] = {
             "original": order.original_signal,
             "executed": order.contract_type,
             "inverted": order.inverted,
-            "direction": order.direction,  # [DIRECTION]
+            "direction": order.direction,
             "long_loss_guard": order.long_loss_guard,
         }
 
         rtt = (time.monotonic() - order.t_sent) * 1000
         balance = info.get("balance_after")
         balance_text = f"{float(balance):.2f} USD" if balance is not None else "n/a"
-        bal = _to_float(balance)  # [STAKE] remember the balance for stake capping
+        bal = _to_float(balance)
         if bal is not None:
             self.balance = bal
 
-        # [LOSSLOG] the latest tick received when the confirmation arrived
+
         st = self.symbols.get(order.symbol)
         if st is not None:
             order.confirm_idx = st.tick_idx
@@ -1854,9 +1832,8 @@ class Bot:
             f"Balance: {balance_text} | Buy RTT: {rtt:.0f} ms"
         )
 
-    # ------------------------------------------------------------ resolution
+
     def record_lag(self, order, entry_time):
-        """Ticks between the signal tick and the contract's entry tick."""
         st = self.symbols.get(order.symbol)
         if st is None or entry_time is None:
             return None
@@ -1872,13 +1849,8 @@ class Bot:
                 return lag
         return None
 
-    # [TIMEOUT] ---------------------------------------------------------
+
     async def check_unresolved_timeout(self, st, symbol):
-        """
-        Called on every tick. Once a confirmed contract is overdue the circuit
-        stays locked while its real status is queried (one query per tick);
-        only QUERY_MAX_FAILURES failed queries lead to an assumed loss.
-        """
         order = self.order
         if (
             not (STATUS_QUERY_ENABLED or ASSUME_LOSS_ON_TIMEOUT)
@@ -1889,8 +1861,7 @@ class Bot:
         ):
             return
 
-        # [FIX] a contract that already resolved must never be queried or
-        # booked as an assumed loss: just free the circuit.
+
         if order.contract_id in self.resolved:
             print(
                 f"[FIX] contract {order.contract_id} already resolved; "
@@ -1904,7 +1875,7 @@ class Bot:
             return
 
         if STATUS_QUERY_ENABLED:
-            # the previous query got no answer before this tick: it failed
+
             if order.query_outstanding:
                 order.query_outstanding = False
                 order.query_failures += 1
@@ -1928,7 +1899,6 @@ class Bot:
             await self.assume_loss(order, st, waited)
 
     async def query_contract(self, contract_id):
-        """One-shot status request (no subscribe): bypasses a stalled stream."""
         await self.send(
             {
                 "proposal_open_contract": 1,
@@ -1938,7 +1908,6 @@ class Bot:
         )
 
     def on_query_unsettled(self, data, poc):
-        """A status query was answered, but the contract is not settled yet."""
         if data.get("req_id") != REQ_POC_QUERY:
             return
         order = self.order
@@ -1957,15 +1926,14 @@ class Bot:
         )
 
     async def assume_loss(self, order, st, waited):
-        """Treat an unresolved contract as lost and reopen the circuit."""
         contract_id = order.contract_id
 
-        # [FIX] never book an assumed loss for a contract that already resolved
+
         if contract_id in self.resolved:
             self.release()
             return
 
-        self.resolved.add(contract_id)  # a late result must not count twice
+        self.resolved.add(contract_id)
         self.assumed_losses.add(contract_id)
 
         old_stake = self.stake
@@ -1974,15 +1942,22 @@ class Bot:
         self.unresolved += 1
         self.update_min_bankroll()
 
-        # [INVERT] an assumed loss is treated as a loss everywhere else, so it
-        # is counted once here too (the late result is ignored by on_late_poc).
-        # [THRESHOLD] the same single call also feeds the threshold detector
-        # of the trade's own direction bucket.
+
         meta = self.trade_meta.pop(contract_id, None)
         self.record_inversion_result(meta, "lost")
+        self.publish_trade(
+            contract_id,
+            order.symbol,
+            (meta or {}).get("executed") or order.contract_type,
+            (meta or {}).get("original") or order.original_signal,
+            (meta or {}).get("inverted", order.inverted),
+            old_stake,
+            profit,
+            False,
+            True,
+        )
 
-        # [FIX] release in finally: a printing error can no longer leave the
-        # circuit locked on a contract that is already counted.
+
         try:
             print(
                 f"\n[!] ASSUMED LOSS | Contract {contract_id} still unresolved "
@@ -2014,17 +1989,17 @@ class Bot:
                 f"   Win rate: {win_rate:.0f}% {self.wins}W {self.losses}L     [MINPL {self.min_pl:.2f}]"
             )
             print(f"   Segment: {self.segment_text(st)}")
-            if self.streak_line():  # [STREAKS]
+            if self.streak_line():
                 print(f"   {self.streak_line()}")
             print("==========================================")
             print(f"   Min bankroll: {self.min_bankroll:.2f} USD ")
             print(f"   Net P&L: {self.net_pl:+.2f} USD     [TGTPL {target_status}]")
             print("==========================================")
-            self.inversion_report(meta, "lost", contract_id)  # [INVERT]
+            self.inversion_report(meta, "lost", contract_id)
             print()
 
             self.stop_if_target_reached()
-            self.stop_if_session_loss_reached()  # [STAKE]
+            self.stop_if_session_loss_reached()
         finally:
             self.release()
 
@@ -2032,7 +2007,6 @@ class Bot:
             await self.refresh_proposals()
 
     async def on_late_poc(self, data, poc, contract_id):
-        """A contract already counted as an assumed loss reported back."""
         sub_id = (data.get("subscription") or {}).get("id")
         if sub_id:
             await self.send({"forget": sub_id})
@@ -2045,13 +2019,11 @@ class Bot:
             )
 
     def update_min_bankroll(self):
-        """[RECOVERY] Peak capital needed: amount lost so far + next stake."""
         need = max(0.0, -self.net_pl) + self.stake
         if need > self.min_bankroll:
             self.min_bankroll = need
 
     def stop_if_target_reached(self):
-        """Stop the bot once cumulative session net P&L reaches the target."""
         if self.net_pl < TARGET_PL:
             return False
 
@@ -2067,7 +2039,6 @@ class Bot:
         raise SystemExit(0)
 
     def stop_if_session_loss_reached(self):
-        """[STAKE] Optional hard stop on the session drawdown."""
         if BOLD_MAX_SESSION_LOSS is None or self.net_pl > -BOLD_MAX_SESSION_LOSS:
             return False
         print(
@@ -2077,12 +2048,8 @@ class Bot:
         print("Stopping bot. No further trades will be opened.")
         raise SystemExit(0)
 
-    # [STAKE] -----------------------------------------------------------
-    def bold_stake(self):
-        """Stake such that ONE win lands the session at TARGET_PL.
 
-        Capped by MAX_STAKE and the known balance, floored at BASE_STAKE.
-        """
+    def bold_stake(self):
         need = max(0.0, TARGET_PL - self.net_pl)
         stake = math.ceil(round(need / PAYOUT_RATE * 100, 6)) / 100
         stake = max(float(BASE_STAKE), stake)
@@ -2095,12 +2062,6 @@ class Bot:
         return stake
 
     def apply_result(self, status, profit):
-        """Update P&L and the stake. Returns an info message.
-
-        The original martingale/recovery logic runs first (it also maintains
-        the win/loss counters). In STAKE_MODE == "bold" the next stake is then
-        overridden by the bold sizing.
-        """
         info = self._apply_result_martingale(status, profit)
         if STAKE_MODE == "bold" and status in ("won", "lost"):
             self.stake = self.bold_stake()
@@ -2113,27 +2074,25 @@ class Bot:
         return info
 
     def _apply_result_martingale(self, status, profit):
-        """Original P&L / martingale / recovery update. Returns an info message."""
         self.net_pl += profit
         self.max_pl = max(self.max_pl, self.net_pl)
         self.min_pl = min(self.min_pl, self.net_pl)
 
         if status == "won":
             self.wins += 1
-            prev_win_streak = self.win_streak  # [STREAKS]
+            prev_win_streak = self.win_streak
             self.win_streak += 1
-            self.count_streak(  # [STREAKS]
+            self.count_streak(
                 self.win_streak_counts, prev_win_streak, self.win_streak
             )
             self.loss_streak = 0
             self.longest_win = max(self.longest_win, self.win_streak)
-            traded_stake = self.stake  # stake of the trade that just won
+            traded_stake = self.stake
             self.stake, self.mg_step = BASE_STAKE, 0
 
-            # [RECOVERY] still below zero after a win -> size the next stake
-            # so a single win recovers the deficit and ends above zero.
+
             if RECOVERY_ENABLED and self.net_pl < 0 and profit > 0 and traded_stake > 0:
-                rate = profit / traded_stake  # realised payout rate
+                rate = profit / traded_stake
                 deficit = -self.net_pl
                 recover_part = deficit / rate
                 stake = math.ceil(round((recover_part + BASE_STAKE) * 100, 6)) / 100
@@ -2151,9 +2110,9 @@ class Bot:
 
         if status == "lost":
             self.losses += 1
-            prev_loss_streak = self.loss_streak  # [STREAKS]
+            prev_loss_streak = self.loss_streak
             self.loss_streak += 1
-            self.count_streak(  # [STREAKS]
+            self.count_streak(
                 self.loss_streak_counts, prev_loss_streak, self.loss_streak
             )
             self.win_streak = 0
@@ -2179,13 +2138,13 @@ class Bot:
     async def on_poc(self, data):
         poc = data.get("proposal_open_contract") or {}
 
-        late_id = poc.get("contract_id")  # [TIMEOUT]
+        late_id = poc.get("contract_id")
         if late_id is not None and late_id in self.assumed_losses:
             await self.on_late_poc(data, poc, late_id)
             return
 
         if not poc.get("is_sold"):
-            self.on_query_unsettled(data, poc)  # [TIMEOUT]
+            self.on_query_unsettled(data, poc)
             return
 
         contract_id = poc.get("contract_id")
@@ -2198,8 +2157,8 @@ class Bot:
             sub_id = (data.get("subscription") or {}).get("id")
             if sub_id:
                 await self.send({"forget": sub_id})
-            elif data.get("req_id") == REQ_POC_QUERY:  # [TIMEOUT]
-                # one-shot reply carries no subscription id: drop the stalled stream
+            elif data.get("req_id") == REQ_POC_QUERY:
+
                 await self.send({"forget_all": "proposal_open_contract"})
                 print(f"[QUERY] Contract {contract_id} resolved via status query")
 
@@ -2211,28 +2170,34 @@ class Bot:
             if order is not None and order.contract_id == contract_id:
                 lag = self.record_lag(order, poc.get("entry_tick_time"))
 
-            # [SEGMENT] capture segment info for the report
+
             seg_symbol = order.symbol if order is not None else SYMBOLS[0]
             seg_state = self.symbols.get(seg_symbol)
             seg_text = self.segment_text(seg_state) if seg_state is not None else "n/a"
 
             old_stake = self.stake
             info = self.apply_result(status, profit)
-            self.update_min_bankroll()  # [RECOVERY]
+            self.update_min_bankroll()
 
-            # [INVERT] update real / virtual / inverted / non-inverted counters once,
-            # in the bucket of the trade's own streak direction [DIRECTION].
-            # [THRESHOLD] the same call feeds that direction's threshold detector,
-            # using the trade's own stored `inverted` flag.  The contract is
-            # already in `resolved`, so a repeated event never gets here.
+
             meta = self.trade_meta.pop(contract_id, None)
             self.record_inversion_result(meta, status)
+            if status in ("won", "lost"):
+                self.publish_trade(
+                    contract_id,
+                    seg_symbol,
+                    (meta or {}).get("executed") or poc.get("contract_type"),
+                    (meta or {}).get("original"),
+                    (meta or {}).get("inverted", False),
+                    old_stake,
+                    profit,
+                    status == "won",
+                )
 
             if info:
                 print(info)
 
-            # [LOSSLOG] losses -> loss file, wins -> win file; the order must be
-            # the one that just resolved
+
             if status in ("lost", "won"):
                 trade_order = (
                     order
@@ -2241,10 +2206,10 @@ class Bot:
                 )
                 self.log_trade(trade_order, poc, contract_id, status)
 
-            # ---- report ----
+
             decided = self.wins + self.losses
             win_rate = self.wins / decided * 100 if decided else 0
-            min_bankroll = self.min_bankroll  # [RECOVERY] deficit + next stake, peak
+            min_bankroll = self.min_bankroll
 
             target_status = (
                 "⏰"
@@ -2274,35 +2239,50 @@ class Bot:
             print(
                 f"   Win rate: {win_rate:.0f}% {self.wins}W {self.losses}L     [MINPL {self.min_pl:.2f}]"
             )
-            print(f"   Segment: {seg_text}")  # [SEGMENT]
-            if self.streak_line():  # [STREAKS]
+            print(f"   Segment: {seg_text}")
+            if self.streak_line():
                 print(f"   {self.streak_line()}")
             print("==========================================")
             print(f"   Min bankroll: {min_bankroll:.2f} USD ")
             print(f"   Net P&L: {self.net_pl:+.2f} USD     [TGTPL {target_status}]")
             print("==========================================")
-            self.inversion_report(meta, status, contract_id)  # [INVERT]
+            self.inversion_report(meta, status, contract_id)
             print()
 
             self.stop_if_target_reached()
-            self.stop_if_session_loss_reached()  # [STAKE]
+            self.stop_if_session_loss_reached()
         finally:
-            # [FIX] always free the circuit once the result has been counted
+
             self.release()
 
         if USE_PROPOSALS and self.stake != old_stake:
             await self.refresh_proposals()
 
-    def on_error(self, data):
+    async def recover_balance(self):
+        try:
+            if ACCOUNT_TYPE != "demo":
+                print("[BALANCE] account is not a demo account: cannot reset the balance")
+                return
+            print("\n[BALANCE] balance exhausted: resetting the demo balance...")
+            account, _ = await asyncio.to_thread(
+                reset_demo_balance, PAT_TOKEN, APP_ID, DEMO_ACCOUNT_ID
+            )
+            self.balance = None
+            self.balance_resets += 1
+            print(
+                f"[BALANCE] demo balance reset for {account.get('account_id')} "
+                f"(reset #{self.balance_resets}); trading continues"
+            )
+        except Exception as error:
+            print(f"[BALANCE] reset failed: {str(error) or type(error).__name__}")
+        finally:
+            self.resetting = False
+            self.release()
+
+    async def on_error(self, data):
         err = data["error"]
         print(f"\n[!] API error response: {err.get('message', err)}")
-        if (
-            err.get("message", err)
-            == "Your account balance is insufficient to buy this contract."
-        ):
-            print("Account blown 💀. Exiting gracefully...")
-            sys.exit(0)
-        if data.get("req_id") == REQ_POC_QUERY:  # [TIMEOUT]
+        if data.get("req_id") == REQ_POC_QUERY:
             order = self.order
             if order is not None and order.query_outstanding:
                 order.query_outstanding = False
@@ -2312,15 +2292,18 @@ class Bot:
                     f"for contract {order.contract_id}: API error"
                 )
             return
-        # A failed buy must not leave the bot blocked forever.
+        if is_balance_error(err):
+            if not self.resetting:
+                self.resetting = True
+                self.busy = True
+                asyncio.create_task(self.recover_balance())
+            return
         if data.get("req_id") == REQ_BUY and (
             self.order is None or self.order.contract_id is None
         ):
             self.release()
 
-    # ------------------------------------------------------------ connection
     async def heartbeat(self):
-        """App-level ping every 20s for the Deriv balancer."""
         try:
             while True:
                 await asyncio.sleep(20)
@@ -2337,12 +2320,12 @@ class Bot:
         if (
             order is not None
             and order.contract_id is not None
-            and order.contract_id not in self.resolved  # [FIX]
+            and order.contract_id not in self.resolved
         ):
-            # A contract was open when we dropped: re-attach to its result.
+
             await self.subscribe_contract(order.contract_id)
-        else:
-            self.release()  # unknown fate of an in-flight buy; unblock trading
+        elif not self.resetting:
+            self.release()
 
         await self.send({"ticks": SYMBOLS, "subscribe": 1, "req_id": REQ_TICKS})
         if USE_PROPOSALS:
@@ -2353,10 +2336,10 @@ class Bot:
             data = loads(raw)
             msg_type = data.get("msg_type")
 
-            if msg_type == "tick":  # hot path first
+            if msg_type == "tick":
                 await self.on_tick(data["tick"])
             elif "error" in data:
-                self.on_error(data)
+                await self.on_error(data)
             elif msg_type == "buy":
                 if data.get("req_id") == REQ_BUY:
                     await self.on_buy(data)
@@ -2367,7 +2350,7 @@ class Bot:
 
     async def run(self):
         delay = 2
-        if PUBLISH_ENABLED:  # [PUBLISH] stays up across Deriv reconnects
+        if PUBLISH_ENABLED:
             try:
                 await websockets.serve(self.client_handler, PUBLISH_HOST, PUBLISH_PORT)
                 print(
@@ -2376,6 +2359,12 @@ class Bot:
                 )
             except OSError as error:
                 print(f"[PUBLISH] could not start live feed: {str(error)}")
+        print(
+            f"SECRETS PAT_TOKEN={'loaded' if PAT_TOKEN else 'MISSING'} | "
+            f"APP_ID={'loaded' if APP_ID else 'MISSING'} | "
+            f"DEMO_ACCOUNT_ID={DEMO_ACCOUNT_ID or 'auto'} | "
+            f"NODE={PARENT_NAME} | auto balance reset ON"
+        )
         while True:
             try:
                 print("Fetching WebSocket URL...")
@@ -2392,26 +2381,26 @@ class Bot:
                         f"PROPOSALS={USE_PROPOSALS} | "
                         f"MIN_SAMPLES={MIN_SAMPLES} | MIN_EDGE={MIN_EDGE}"
                     )
-                    print(  # [STAKE]
+                    print(
                         f"STAKE_MODE={STAKE_MODE} | PAYOUT_RATE={PAYOUT_RATE} | "
                         f"TARGET_PL={TARGET_PL} | MAX_STAKE={MAX_STAKE} | "
                         f"BOLD_MAX_SESSION_LOSS={BOLD_MAX_SESSION_LOSS}"
                     )
-                    print(  # [SEGMENT]
+                    print(
                         f"SEGMENTS={SEGMENT_ENABLED} | "
                         f"SEGMENT_LIMIT={SEGMENT_LIMIT} | SEGMENT_KEEP={SEGMENT_KEEP}"
                     )
-                    print(  # [TIMEOUT]
+                    print(
                         f"UNRESOLVED_TIMEOUT_TICKS={UNRESOLVED_TIMEOUT_TICKS} | "
                         f"STATUS_QUERY={STATUS_QUERY_ENABLED} "
                         f"(max failures {QUERY_MAX_FAILURES}) | "
                         f"ASSUME_LOSS_ON_TIMEOUT={ASSUME_LOSS_ON_TIMEOUT}"
                     )
-                    print(  # [LOSSLOG]
+                    print(
                         f"LOSS_LOG={LOSS_LOG_ENABLED} | LOSS_LOG_FILE={LOSS_LOG_FILE} | "
                         f"WIN_LOG={WIN_LOG_ENABLED} | WIN_LOG_FILE={WIN_LOG_FILE}"
                     )
-                    print(  # [INVERT] / [DIRECTION]
+                    print(
                         f"INVERSION_THRESHOLD={INVERSION_THRESHOLD:.0f}% (baseline, per direction) "
                         f"(invert PUT/CALL when the streak direction's virtual win "
                         f"rate <= that direction's active threshold)"
@@ -2422,7 +2411,7 @@ class Bot:
                         f"STREAK_BREAK={STREAK_BREAK_START}/{STREAK_BREAK_EVERY} | "
                         f"BOUNDS=[{THRESHOLD_MIN}, {THRESHOLD_MAX}]"
                     )
-                    print(  # [DIRECTION]
+                    print(
                         "DIRECTION_AWARE_INVERSION=ON | "
                         + " | ".join(
                             f"{d}: ACTIVE_THRESHOLD={_pct_text(self.inv[d].active_threshold)} "
