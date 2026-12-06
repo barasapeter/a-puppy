@@ -75,7 +75,6 @@ import os
 import random
 import re
 import time
-import traceback
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -241,6 +240,9 @@ VIRTUAL_WIN_RATE_MODE = "ALL"
 REQ_TICKS, REQ_BUY, REQ_POC = 1, 5005, 7007
 REQ_POC_QUERY = 7008  # [TIMEOUT] one-shot status query
 REQ_PROPOSAL = {"CALL": 8001, "PUT": 8002}
+
+pat_token=os.getenv("PAT_TOKEN")
+app_id=os.getenv("APP_ID")
 
 DIRECTIONS = ("UP", "DOWN")
 INVERSE_SIGNAL = {"PUT": "CALL", "CALL": "PUT"}
@@ -2354,8 +2356,11 @@ class Bot:
             err.get("message", err)
             == "Your account balance is insufficient to buy this contract."
         ):
-            print("Account blown 💀. Exiting gracefully...")
-            sys.exit(0)
+            print("Account blown 💀. Resetting balance...")
+            from reset_demo_balance import reset_demo_balance
+            reset_demo_balance(pat_token=pat_token, app_id=app_id)
+            print(reset_demo_balance)
+            # sys.exit(0)
         if data.get("req_id") == REQ_POC_QUERY:  # [TIMEOUT]
             order = self.order
             if order is not None and order.query_outstanding:

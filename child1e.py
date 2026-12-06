@@ -310,6 +310,9 @@ THRESHOLD_PRECISION = 6
 
 REQ_BUY, REQ_POC, REQ_POC_QUERY = 6005, 6007, 6008
 
+pat_token=os.getenv("PAT_TOKEN")
+app_id=os.getenv("APP_ID")
+
 if STAKE_MODE not in ("martingale", "fixed"):
     raise ValueError('STAKE_MODE must be "martingale" or "fixed"')
 if TARGET_PL is not None and TARGET_PL <= 0:
@@ -1667,9 +1670,12 @@ class Child:
         message = err.get("message", err)
         print(f"[Child] API error: {message}")
         if message == "Your account balance is insufficient to buy this contract.":
-            print("[Child] balance exhausted. Stopping.")
-            self.stop.set()
-            return
+            print("[Child] balance exhausted. Resetting balance...")
+            from reset_demo_balance import reset_demo_balance
+            reset_demo_balance(pat_token=pat_token, app_id=app_id)
+            print(reset_demo_balance)
+            # self.stop.set()
+            # return
         if data.get("req_id") == REQ_BUY and self.contract_id is None:
             self.release()
             self.show_idle()

@@ -1,35 +1,29 @@
 
-import os
 import sys
 import requests
-from dotenv import load_dotenv
-
-load_dotenv()
-
-PAT_TOKEN = os.getenv("PAT_TOKEN")
-APP_ID = os.getenv("APP_ID")
-ACCOUNT_ID = os.getenv("ACCOUNT_ID")
 
 BASE_URL = "https://api.derivws.com/trading/v1/options"
 
-if not PAT_TOKEN or not APP_ID:
-    sys.exit("Missing PAT_TOKEN or APP_ID in .env")
 
-session = requests.Session()
-session.headers.update({
-    "Authorization": f"Bearer {PAT_TOKEN}",
-    "Deriv-App-ID": APP_ID,
-    "Accept": "application/json",
-    "Content-Type": "application/json"
-})
+def create_session(pat_token, app_id):
+    if not pat_token or not app_id:
+        raise ValueError("PAT_TOKEN and APP_ID are required.")
+
+    session = requests.Session()
+    session.headers.update({
+        "Authorization": f"Bearer {pat_token}",
+        "Deriv-App-ID": str(app_id),
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+    })
+
+    return session
 
 
-def api_request(method, endpoint):
-    url = f"{BASE_URL}{endpoint}"
-
+def api_request(session, method, endpoint):
     response = session.request(
         method,
-        url,
+        f"{BASE_URL}{endpoint}",
         timeout=30
     )
 
@@ -49,8 +43,8 @@ def api_request(method, endpoint):
     return response.json()
 
 
-def get_demo_account():
-    result = api_request("GET", "/accounts")
+def get_demo_account(session, account_id=None):
+    result = api_request(session, "GET", "/accounts")
     data = result.get("data", [])
 
     if isinstance(data, dict):
@@ -65,10 +59,10 @@ def get_demo_account():
         if account.get("account_type") == "demo"
     ]
 
-    if ACCOUNT_ID:
+    if account_id:
         demo_accounts = [
             account for account in demo_accounts
-            if account.get("account_id") == ACCOUNT_ID
+            if account.get("account_id") == account_id
         ]
 
     if not demo_accounts:
@@ -81,52 +75,85 @@ def get_demo_account():
         ]
         raise RuntimeError(
             f"Multiple demo accounts found: {available}. "
-            "Set ACCOUNT_ID in .env."
+            "Specify account_id."
         )
 
     return demo_accounts[0]
 
 
-def reset_demo_balance():
-    print("Fetching Deriv accounts...")
+def reset_demo_balance(
+    pat_token,
+    app_id,
+    account_id=None,
+    confirm=False,
+    verbose=False
+):
+    session = create_session(pat_token, app_id)
 
-    account = get_demo_account()
+    try:
+        if verbose:
+            print("Fetching Deriv accounts...")
 
-    account_id = account["account_id"]
-    balance = account.get("balance", "Unknown")
-    currency = account.get("currency", "Unknown")
+        account = get_demo_account(session, account_id)
 
-    print(f"\nAccount: {account_id}")
-    print(f"Type: Demo")
-    print(f"Current balance: {balance} {currency}")
+        account_id = account["account_id"]
 
-    confirm = input(
-        "\nReset demo balance to default? (y/n): "
-    ).strip().lower()
+        if verbose:
+            print(f"\nAccount: {account_id}")
+            print("Type: Demo")
+            print(
+                f"Current balance: "
+                f"{account.get('balance', 'Unknown')} "
+                f"{account.get('currency', 'Unknown')}"
+            )
 
-    if confirm != "y":
-        print("Reset cancelled.")
-        return
+        if confirm:
+            answer = input(
+                "\nReset demo balance to default? (y/n): "
+            ).strip().lower()
 
-    print("\nResetting demo balance...")
+            if answer != "y":
+                if verbose:
+                    print("Reset cancelled.")
+                return False
 
-    api_request(
-        "POST",
-        f"/accounts/{account_id}/reset-demo-balance"
-    )
+        if verbose:
+            print("\nResetting demo balance...")
 
-    print("\nDemo balance successfully reset!")
-    print("Default balance: $10,000 USD")
+        result = api_request(
+            session,
+            "POST",
+            f"/accounts/{account_id}/reset-demo-balance"
+        )
+
+        if verbose:
+            print("\nDemo balance successfully reset!")
+            print("Default balance: $10,000 USD")
+
+        return result
+
+    finally:
+        session.close()
 
 
 if __name__ == "__main__":
     try:
-        reset_demo_balance()
+        from dotenv import load_dotenv
+        import os
+
+        load_dotenv()
+
+        reset_demo_balance(
+            pat_token=os.getenv("PAT_TOKEN"),
+            app_id=os.getenv("APP_ID"),
+            confirm=True,
+            verbose=True
+        )
+
     except requests.RequestException as error:
         print(f"\nNetwork error: {error}")
         sys.exit(1)
-    except RuntimeError as error:
+
+    except (RuntimeError, ValueError) as error:
         print(f"\nError: {error}")
         sys.exit(1)
-    finally:
-        session.close()
