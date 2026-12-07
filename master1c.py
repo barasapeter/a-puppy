@@ -124,7 +124,9 @@ NODE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
 PUBLISH_ENABLED = True
 PUBLISH_HOST = "127.0.0.1"
-PUBLISH_PORT = 8765
+PUBLISH_PORT = int(os.environ.get("PUBLISH_PORT", "8765"))
+PUBLISH_PORT_TRIES = 20
+PARENT_NAME_FIXED = bool(os.environ.get("PARENT_NAME"))
 PUBLISH_TOKEN = "change-me"
 PARENT_NAME = os.environ.get("PARENT_NAME", "parent")
 TRADE_HISTORY_SIZE = 100
@@ -2349,16 +2351,30 @@ class Bot:
                 self.on_proposal(data)
 
     async def run(self):
+        global PUBLISH_PORT, PARENT_NAME
         delay = 2
         if PUBLISH_ENABLED:
-            try:
-                await websockets.serve(self.client_handler, PUBLISH_HOST, PUBLISH_PORT)
+            base = PUBLISH_PORT
+            last_error = None
+            started = False
+            for port in range(base, base + PUBLISH_PORT_TRIES):
+                try:
+                    await websockets.serve(self.client_handler, PUBLISH_HOST, port)
+                except OSError as error:
+                    last_error = error
+                    continue
+                PUBLISH_PORT = port
+                if port != base and not PARENT_NAME_FIXED:
+                    PARENT_NAME = f"parent-{port}"
+                started = True
+                break
+            if started:
                 print(
-                    f"[PUBLISH] live feed on ws://{PUBLISH_HOST}:{PUBLISH_PORT} "
+                    f"[PUBLISH] live feed on ws://{PUBLISH_HOST}:{PUBLISH_PORT} as '{PARENT_NAME}' "
                     f"(token {'ON' if PUBLISH_TOKEN else 'OFF'})"
                 )
-            except OSError as error:
-                print(f"[PUBLISH] could not start live feed: {str(error)}")
+            else:
+                print(f"[PUBLISH] could not start live feed: {str(last_error)}")
         print(
             f"SECRETS PAT_TOKEN={'loaded' if PAT_TOKEN else 'MISSING'} | "
             f"APP_ID={'loaded' if APP_ID else 'MISSING'} | "

@@ -7,6 +7,7 @@ import re
 import sys
 import time
 import uuid
+from urllib.parse import urlsplit
 from collections import deque
 
 for _stream in (sys.stdout, sys.stderr):
@@ -99,9 +100,16 @@ BEST_MIN_TRADES = 5
 BEST_MIN_EDGE = 2.0
 BEST_SWITCH_MARGIN = 2.0
 BEST_SCAN_S = 3.0
+BEST_IDLE_S = 90.0
+BEST_STATUS_S = 30.0
 MODES = ("copy", "adaptive", "best")
 MODE = "adaptive"
 PARENT_NAME = "parent"
+REGISTRY_URL = PARENT_URL
+PARENT_URLS = {}
+KNOWN_REGISTRIES = []
+PARENT_SCAN_PORTS = int(os.environ.get("PARENT_SCAN_PORTS", "20"))
+BEST_DISCOVER_S = 15.0
 
 
 CHILD_ACCOUNT_TYPE = os.environ.get("CHILD_ACCOUNT_TYPE", "demo")
@@ -270,6 +278,8 @@ def new_node_entry(name, step):
         "losses": 0,
         "net_pl": 0.0,
         "last_signal": None,
+        "last_signal_at": None,
+        "connected_at": None,
     }
 
 
@@ -641,7 +651,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
 
 async def fetch_nodes(url=None, timeout=5):
-    async with websockets.connect(url or PARENT_URL, open_timeout=timeout) as ws:
+    async with websockets.connect(url or REGISTRY_URL, open_timeout=timeout) as ws:
         await ws.send(
             dumps({"token": FEED_TOKEN, "role": "registry", "op": "list"})
         )
@@ -651,33 +661,80 @@ async def fetch_nodes(url=None, timeout=5):
     return reply["nodes"]
 
 
+async def probe_registry(url):
+    try:
+        return url, await fetch_nodes(url, timeout=1.5)
+    except Exception:
+        return url, None
+
+
+async def discover_parents():
+    parts = urlsplit(PARENT_URL)
+    host = parts.hostname or "127.0.0.1"
+    base = parts.port or 8765
+    scheme = parts.scheme or "ws"
+    candidates = [f"{scheme}://{host}:{base + i}" for i in range(max(1, PARENT_SCAN_PORTS))]
+    for url in EXTRA_REGISTRY_URLS + KNOWN_REGISTRIES:
+        if url not in candidates:
+            candidates.append(url)
+    results = await asyncio.gather(*[probe_registry(u) for u in candidates])
+    return [(u, nodes) for u, nodes in results if nodes]
+
+
+def merge_ladders(found):
+    merged, seen = [], {}
+    PARENT_URLS.clear()
+    for url, nodes in found:
+        if url not in KNOWN_REGISTRIES:
+            KNOWN_REGISTRIES.append(url)
+        for node in nodes:
+            if node["name"] in seen and seen[node["name"]] != url:
+                print(
+                    f"[Child] warning: node name '{node['name']}' also exists on {url}; "
+                    "ignoring it (give each master a distinct PARENT_NAME)"
+                )
+                continue
+            seen[node["name"]] = url
+            item = dict(node)
+            item["registry"] = url
+            merged.append(item)
+            if node.get("step") == 0:
+                PARENT_URLS[node["name"]] = url
+    return merged
+
+
 def ordered_nodes(nodes):
-    return sorted(nodes, key=lambda n: (n.get("step", 0), n["name"]))
+    return sorted(
+        nodes,
+        key=lambda n: ((n.get("path") or [n["name"]])[0], n.get("step", 0), n["name"]),
+    )
 
 
-def print_ladder(nodes):
+def print_ladder(nodes, title=None):
     nodes = ordered_nodes(nodes)
     width = max(len(n["name"]) for n in nodes)
-    print("The following is a list of active nodes (arrows point to the consumer):")
+    print(title or "The following is a list of active nodes (arrows point to the consumer):")
     for i, n in enumerate(nodes):
+        where = f"   @ {n['registry']}" if n.get("step") == 0 and n.get("registry") else ""
         print(
-            f"  [{i}] {n['name']:<{width}}  step {n['step']}   {' -> '.join(n['path'])}"
+            f"  [{i}] {n['name']:<{width}}  step {n['step']}   {' -> '.join(n['path'])}{where}"
         )
     return nodes
 
 
-def choose_source(nodes):
+def choose_source(nodes, what="node"):
     names = {n["name"] for n in nodes}
+    default = next((n["name"] for n in nodes if n.get("step") == 0), nodes[0]["name"])
     while True:
         try:
             raw = input(
-                f"Enter the node you would like to subscribe to (name or number) [{PARENT_NAME}]: "
+                f"Enter the {what} you would like to subscribe to (name or number) [{default}]: "
             ).strip()
         except EOFError:
-            print("(no input available: subscribing to the parent)")
-            return PARENT_NAME
+            print(f"(no input available: subscribing to {default})")
+            return default
         if not raw:
-            return PARENT_NAME
+            return default
         if raw in names:
             return raw
         if raw.isdigit() and int(raw) < len(nodes):
@@ -842,6 +899,9 @@ class Child:
         self.board = {}
         self.links = {}
         self.pick = None
+        self.last_discovery = time.monotonic()
+        self.last_exec_at = time.monotonic()
+        self.last_status_at = 0.0
         self.inversion = AdaptiveInversion()
         self.reporter = Reporter(self)
 
@@ -1013,6 +1073,7 @@ class Child:
 
     def board_rows(self):
         rows = []
+        now = time.monotonic()
         for key, e in self.board.items():
             n = len(e["recent"])
             w = sum(1 for x in e["recent"] if x)
@@ -1023,6 +1084,8 @@ class Child:
                 status = "offline"
             elif e["downstream"]:
                 status = "downstream"
+            elif now - (e["last_signal_at"] or e["connected_at"] or now) > BEST_IDLE_S:
+                status = "idle"
             elif n < BEST_MIN_TRADES:
                 status = "warming"
             elif strength < BEST_MIN_EDGE:
@@ -1167,6 +1230,7 @@ class Child:
             if entry is None:
                 return
             entry["last_signal"] = signal
+            entry["last_signal_at"] = time.monotonic()
             entry["downstream"] = self.name in (ev.get("path") or [])
             if entry["downstream"]:
                 return
@@ -1238,6 +1302,7 @@ class Child:
                 "path": list(ev.get("path") or []) + [self.name],
             }
         )
+        self.last_exec_at = time.monotonic()
         if decision is not None:
             self.print_board(decision)
             print(
@@ -1446,8 +1511,8 @@ class Child:
             delay = min(delay * 2, 30)
 
     async def resolve_source_url(self):
-        if self.source == PARENT_NAME:
-            return PARENT_URL
+        if self.source in PARENT_URLS:
+            return PARENT_URLS[self.source]
         try:
             nodes = await fetch_nodes()
         except Exception:
@@ -1490,6 +1555,7 @@ class Child:
     async def node_link(self, url, key):
         delay = 2
         while True:
+            streaming = False
             try:
                 async with websockets.connect(
                     url, open_timeout=10, ping_interval=20, ping_timeout=20
@@ -1498,6 +1564,8 @@ class Child:
                     entry = self.board.get(key)
                     if entry is not None:
                         entry["connected"] = True
+                        entry["connected_at"] = time.monotonic()
+                    streaming = True
                     self.refresh_connected()
                     delay = 2
                     if not self.busy:
@@ -1506,8 +1574,9 @@ class Child:
                         await self.on_node_message(key, loads(raw))
             except asyncio.CancelledError:
                 raise
-            except Exception:
-                pass
+            except Exception as error:
+                if streaming:
+                    print(f"[BEST] link to '{key}' dropped: {str(error) or type(error).__name__}")
             finally:
                 entry = self.board.get(key)
                 if entry is not None:
@@ -1518,7 +1587,14 @@ class Child:
 
     async def scan_nodes(self):
         found, ok = [], set()
-        urls = [PARENT_URL] + [u for u in EXTRA_REGISTRY_URLS if u != PARENT_URL]
+        now = time.monotonic()
+        if now - self.last_discovery > BEST_DISCOVER_S:
+            self.last_discovery = now
+            try:
+                merge_ladders(await discover_parents())
+            except Exception:
+                pass
+        urls = [REGISTRY_URL] + [u for u in KNOWN_REGISTRIES if u != REGISTRY_URL]
         for idx, registry in enumerate(urls):
             try:
                 nodes = await fetch_nodes(registry)
@@ -1526,7 +1602,7 @@ class Child:
                 continue
             ok.add(idx)
             for node in nodes:
-                if idx == 0 and node["name"] == self.name:
+                if node["name"] == self.name:
                     continue
                 if node.get("step") == 0:
                     url = registry
@@ -1563,6 +1639,23 @@ class Child:
             }
             print(f"[BEST] watching node '{node['name']}' (step {node.get('step')})")
 
+    def best_status(self):
+        now = time.monotonic()
+        if self.busy or now - self.last_exec_at < BEST_STATUS_S or now - self.last_status_at < BEST_STATUS_S:
+            return
+        self.last_status_at = now
+        ages = []
+        for e in self.board.values():
+            ref = e["last_signal_at"]
+            ages.append(
+                f"{e['name']}: " + (f"{now - ref:.0f}s ago" if ref else "no signal yet")
+                + ("" if e["connected"] else " (offline)")
+            )
+        print(
+            f"[BEST] no trade for {now - self.last_exec_at:.0f}s | following {self.pick_text(self.pick)} | "
+            f"last signals -> " + "; ".join(ages)
+        )
+
     async def best_loop(self):
         try:
             while True:
@@ -1570,6 +1663,7 @@ class Child:
                     found, ok = await self.scan_nodes()
                     self.sync_links(found, ok)
                     self.update_pick()
+                    self.best_status()
                 except asyncio.CancelledError:
                     raise
                 except Exception as error:
@@ -1587,7 +1681,7 @@ class Child:
         while True:
             try:
                 async with websockets.connect(
-                    PARENT_URL, open_timeout=10, ping_interval=20, ping_timeout=20
+                    REGISTRY_URL, open_timeout=10, ping_interval=20, ping_timeout=20
                 ) as ws:
                     await ws.send(
                         dumps(
@@ -1697,6 +1791,7 @@ TP              take profit in USD or "none"; default $CHILD_TP, asked, or none
 
 env: CHILD_NAME CHILD_TP CHILD_SOURCE CHILD_MODE CHILD_STAKE_MODE CHILD_INVERSION CHILD_THRESHOLD
      CHILD_ACCOUNT_TYPE DERIV_CHILD_WS_URL EXTRA_PARENT_URLS (comma-separated ws urls of other masters)
+     PARENT_URL (first port scanned) PARENT_SCAN_PORTS (default 20): every running master found is listed
 secrets (.env): PAT_TOKEN APP_ID DEMO_ACCOUNT_ID (optional) CHILD_PAT_TOKEN CHILD_APP_ID CHILD_DEMO_ACCOUNT_ID
 """
 
@@ -1722,16 +1817,15 @@ def parse_args(argv):
 
 
 async def amain(args):
-    global TARGET_PL, INVERSION_ENABLED, MODE, PARENT_NAME
-    try:
-        nodes = await fetch_nodes()
-    except Exception as error:
+    global TARGET_PL, INVERSION_ENABLED, MODE, PARENT_NAME, REGISTRY_URL
+    found = await discover_parents()
+    if not found:
         sys.exit(
-            f"Cannot read the ladder from the parent at {PARENT_URL}: "
-            f"{str(error) or type(error).__name__}\n"
-            "Start the master first, and check PARENT_URL and FEED_TOKEN."
+            f"No running parent found near {PARENT_URL} (scanned {PARENT_SCAN_PORTS} ports).\n"
+            "Start a master first, and check PARENT_URL, PARENT_SCAN_PORTS and FEED_TOKEN."
         )
-    PARENT_NAME = next((n["name"] for n in nodes if n.get("step") == 0), PARENT_NAME)
+    nodes = merge_ladders(found)
+    parent_names = set(PARENT_URLS)
     if args.list:
         print_ladder(nodes)
         return
@@ -1750,9 +1844,9 @@ async def amain(args):
         ).strip()
     name = name or f"child-{uuid.uuid4().hex[:4]}"
     taken = {n["name"] for n in nodes}
-    if not NAME_RE.match(name) or name == PARENT_NAME:
+    if not NAME_RE.match(name) or name in parent_names:
         sys.exit(
-            f"Invalid name '{name}': use 1-24 letters, digits, '-' or '_' ('{PARENT_NAME}' is reserved)."
+            f"Invalid name '{name}': use 1-24 letters, digits, '-' or '_' and not a parent name."
         )
     if name in taken:
         sys.exit(f"The name '{name}' is already on the ladder. Pick another name.")
@@ -1775,11 +1869,19 @@ async def amain(args):
 
     if not source:
         if mode == "best":
-            source = PARENT_NAME
+            parents = [n for n in ordered_nodes(nodes) if n.get("step") == 0]
+            if len(parents) > 1 and interactive:
+                parents = print_ladder(parents, "Running parents:")
+                source = await asyncio.to_thread(choose_source, parents, "parent")
+            else:
+                source = parents[0]["name"]
         else:
             ordered = print_ladder(nodes)
             source = await asyncio.to_thread(choose_source, ordered)
-    step = next(n["step"] for n in nodes if n["name"] == source)
+    chosen = next(n for n in nodes if n["name"] == source)
+    step = chosen["step"]
+    REGISTRY_URL = chosen["registry"]
+    PARENT_NAME = (chosen.get("path") or [source])[0]
 
     if not tp_given:
         if interactive:
@@ -1793,7 +1895,7 @@ async def amain(args):
         "best": "BEST (scan all nodes, copy the best, invert the strongest loser)",
     }
     print(
-        f"Subscribing via '{source}' (step {step}); this child will be step {step + 1}. "
+        f"Subscribing via '{source}' on parent '{PARENT_NAME}' ({REGISTRY_URL}) (step {step}); this child will be step {step + 1}. "
         f"Mode: {labels[mode]}.\n"
     )
     await Child(name, source).run()
