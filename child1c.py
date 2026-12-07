@@ -95,8 +95,8 @@ EXTRA_REGISTRY_URLS = [
 ]
 RESET_BASE_URL = "https://api.derivws.com/trading/v1/options"
 TRADE_HISTORY_SIZE = 100
-BEST_WINDOW = 20
-BEST_MIN_TRADES = 5
+BEST_WINDOW = 3
+BEST_MIN_TRADES = 2
 BEST_MIN_EDGE = 2.0
 BEST_SWITCH_MARGIN = 2.0
 BEST_SCAN_S = 3.0
@@ -1285,7 +1285,7 @@ class Child:
                     "basis": "stake",
                     "contract_type": signal,
                     "currency": CURRENCY,
-                    "duration": 2,
+                    "duration": 1,
                     "duration_unit": "t",
                     "underlying_symbol": symbol,
                 },
