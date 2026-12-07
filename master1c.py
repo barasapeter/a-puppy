@@ -96,7 +96,7 @@ BASE_STAKE = 1
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 1500.0
-TARGET_PL = float("inf") or 20.0
+TARGET_PL = 30 or float("inf") or 20.0
 
 
 STAKE_MODE = "martingale"
