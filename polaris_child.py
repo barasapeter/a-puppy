@@ -246,7 +246,7 @@ BUSY_TIMEOUT_S = 30.0  # unresolved contract: query its status, then give up
 # leader) and switches the moment another node overtakes it. A node needs
 # LEADER_MIN_TRADES resolved trades to be ranked at all.
 try:
-    _w = os.environ.get("CHILD_LEADER_WINDOW", "10").strip().lower()
+    _w = os.environ.get("CHILD_LEADER_WINDOW", "20").strip().lower()
     LEADER_ALL = _w == "all"  # compare nodes on ALL their resolved trades
     LEADER_WINDOW = 10 if LEADER_ALL else int(_w)
     LEADER_MIN_TRADES = int(os.environ.get("CHILD_LEADER_MIN", LEADER_WINDOW))
