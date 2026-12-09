@@ -181,7 +181,7 @@ def main():
     ap.add_argument("--env", default=".env")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--master", default="polaris_master.py")
-    ap.add_argument("--child", default="polaris_child.py")
+    ap.add_argument("--child", default="polaris_child_beta.py")
     ap.add_argument("--master-args", default="")
     ap.add_argument("--child-args", default="")
     ap.add_argument("--prefix", default="c")
