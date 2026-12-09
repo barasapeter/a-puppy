@@ -1063,6 +1063,12 @@ class LeaderBoard:
         self.leader, self.leader_invert = leader, invert
         return rows, previous, (leader, invert) != (previous, self.previous_invert)
 
+    
+    def get_leader_window_pct(self, name):
+        wins, losses, _ = self.window(name)
+        total = wins + losses
+        return wins / total * 100 if total else 0
+
     # ------------------------------------------------------------- reporting
     def rate_text(self, name):
         wins, losses, _ = self.window(name)
