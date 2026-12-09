@@ -52,7 +52,8 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   and then the child's adaptive inversion model decides, signal by signal, whether
   to invert it. Nodes are compared on an effective rate (a 20% loser counts as
   80%). Whenever the leader changes, the strong-loser inversion state is thrown
-  away and starts over the next time. A tie keeps the current leader, otherwise
+  away and starts over the next time. A tie goes to the SELECTED node (the one
+  you picked at start-up, if any), then keeps the current leader, otherwise
   the node closest to the source wins; a clearly better node takes over once the
   nodes that resolved the same trade have all reported (a short settle time).
   Every leader change and every copied or ignored signal is reported, and each
@@ -83,8 +84,9 @@ COMMAND-LINE ARGUMENTS  (all optional)
                        adaptive  adaptive inversion: invert the signals while
                                  they are underperforming (see ADAPTIVE INVERSION)
                        best      copy the exact signals of the best performing node
-                                 across ALL running nodes (see BEST PERFORMER); no
-                                 source is needed and none is used
+                                 across ALL running nodes (see BEST PERFORMER); a
+                                 source is optional: the node you pick is the SELECTED
+                                 node, it is never excluded and wins ties
                      Default: $CHILD_MODE, else asked when you start interactively,
                      else "adaptive".
     -w, --window W   Best mode only: which resolved trades the nodes are compared on:
@@ -289,6 +291,7 @@ BEST_HISTORY_MAX = 50  # most W/L letters shown per node in the report
 BEST_WARMUP_S = 6.0  # wait this long for every node to report before the first decision
 BROADCAST_RECENT = 200  # resolved trades every node keeps and sends (max window)
 BEST_MODE = False  # set in main(): True when the mode is "best"
+SELECTED_NODE = ""  # best mode: the node picked at start-up; never excluded, wins ties
 
 # [INVERSION] adaptive inversion of the parent's final signal.
 #   virtual win rate = how the parent's ORIGINAL signals would have done:
@@ -785,6 +788,7 @@ class Reporter:
                 f"{r['wins']:>3}W {r['losses']:>3}L  {board.sequence(r['name']):<10}"
                 + ("  STRONG LOSER" if r["invert"] else "")
                 + ("" if r["qualifies"] else "  BELOW MIN")
+                + ("  SELECTED" if r["selected"] else "")
             )
         if len(rows) > 12:
             print(f"        ... +{len(rows) - 12} more")
@@ -963,7 +967,7 @@ def choose_mode(source):
     print("  [1] copy      execute the exact signals")
     print("  [2] adaptive  adaptive inversion of the signals (default)")
     print("  [3] best      copy the best performing node across ALL running nodes")
-    print("                (the source chosen above is then not used)")
+    print("                (the node chosen above stays in the decision as the SELECTED node)")
     while True:
         try:
             raw = input("Enter 1, 2 or 3 [2]: ").strip().lower()
@@ -1078,7 +1082,7 @@ class LeaderBoard:
             or not p["connected"]
             or p["descendant"]
             or p["echo"]
-            or p["mode"] == "best"
+            or (p["mode"] == "best" and name != SELECTED_NODE)
         ):
             return False
         wins, losses, _ = self.window(name)
@@ -1121,13 +1125,21 @@ class LeaderBoard:
                     "rate": rate,
                     "invert": invert,
                     "qualifies": self.qualifies(name),
+                    "selected": name == SELECTED_NODE,
                     "effective": 1 - rate if invert else rate,
                     "step": step if isinstance(step, int) else 99,
                     "value": -profit if invert else profit,
                 }
             )
         rows.sort(
-            key=lambda r: (-r["effective"], r["invert"], r["step"], -r["value"], r["name"])
+            key=lambda r: (
+                -r["effective"],
+                r["invert"],
+                not r["selected"],
+                r["step"],
+                -r["value"],
+                r["name"],
+            )
         )
         return rows
 
@@ -1145,7 +1157,12 @@ class LeaderBoard:
         else:
             top = candidates[0]["effective"]
             tied = [r for r in candidates if r["effective"] == top]
-            chosen = next((r for r in tied if r["name"] == previous), None) or tied[0]
+            # a tie: the SELECTED node first, then the current leader, then the ranking order
+            chosen = (
+                next((r for r in tied if r["selected"]), None)
+                or next((r for r in tied if r["name"] == previous), None)
+                or tied[0]
+            )
             leader, invert = chosen["name"], chosen["invert"]
         self.leader, self.leader_invert = leader, invert
         return rows, previous, (leader, invert) != (previous, self.previous_invert)
@@ -1192,6 +1209,8 @@ class LeaderBoard:
         parts = []
         for r in rows[:limit]:
             text = f"{r['name']} {float(r['rate']) * 100:.0f}% ({r['wins']}W {r['losses']}L)"
+            if r["selected"]:
+                text += " SELECTED"
             if not r["qualifies"]:
                 text += " BELOW-MIN"
             if r["invert"]:
@@ -1208,7 +1227,7 @@ class LeaderBoard:
                 continue
             if not p["connected"]:
                 why = "offline"
-            elif p["mode"] == "best":
+            elif p["mode"] == "best" and name != SELECTED_NODE:
                 why = "best-mode"
             elif p["descendant"] or p["echo"]:
                 why = "downstream of me"
@@ -2185,7 +2204,7 @@ def parse_args(argv):
 
 async def amain(args):
     global TARGET_PL, INVERSION_ENABLED, BEST_MODE, LEADER_ALL, LEADER_WINDOW, LEADER_MIN_TRADES
-    global MIN_WIN_RATE
+    global MIN_WIN_RATE, SELECTED_NODE
     try:
         nodes = await fetch_nodes()
     except Exception as error:
@@ -2229,9 +2248,11 @@ async def amain(args):
 
     source = args.source or os.environ.get("CHILD_SOURCE") or ""
     step = None
-    if mode == "best":  # follows everything: no single source is needed
-        if source:
-            print("(best mode follows ALL running nodes; the given source is not used)")
+    if mode == "best":  # follows everything; a given source is the SELECTED node
+        if source and source not in taken:
+            print_ladder(nodes)
+            sys.exit(f"'{source}' is not an active node.")
+        SELECTED_NODE = source
         source = "*"
         asked_source = False
     else:
@@ -2249,8 +2270,7 @@ async def amain(args):
             else:
                 mode = "adaptive"
             if mode == "best":
-                if asked_source:
-                    print("(best mode follows ALL running nodes; the node you picked is not used)")
+                SELECTED_NODE = source  # the pick stays in the decision as the SELECTED node
                 source = "*"
                 step = None
     INVERSION_ENABLED = mode == "adaptive"
@@ -2298,6 +2318,11 @@ async def amain(args):
             TARGET_PL = None
 
     if mode == "best":
+        if SELECTED_NODE:
+            print(
+                f"Selected node: '{SELECTED_NODE}' (always part of the decision; wins ties; "
+                f"still needs the minimum win rate to be copied)."
+            )
         print(
             f"Following the best performer across ALL running nodes (highest win rate on "
             f"their {window_desc()}), only while that win rate is {min_rate_text()}. "
