@@ -204,122 +204,94 @@ except ImportError:
     dumps = json.dumps
 
 # --------------------------------------------------------------------------- #
-# [DEMO RESET] Automatic demo-balance reset (demo accounts only)
+# [DEMO RESET] Automatic demo-balance reset (demo mode only)
 # --------------------------------------------------------------------------- #
-# When the demo balance is exhausted the bot resets it through the Deriv REST
-# API instead of stopping, then carries on trading as usual. Credentials come
-# from the .env file:
+# Official endpoint (https://developers.deriv.com/docs/options/reset-demo-balance/):
+#   POST https://api.derivws.com/trading/v1/options/accounts/{account_id}/reset-demo-balance
+#   headers: Authorization: Bearer <PAT>, Deriv-App-ID: <app id>
+#   200 = reset to $10,000 USD (no body); only demo accounts can be reset.
+# Secrets are read from .env:
 #       PAT_TOKEN=pat_xxx
 #       APP_ID=xxxxxxxx
-# Optional environment overrides:
-#   DERIV_RESET_CREDENTIAL   which PAT_TOKEN/APP_ID pair to use (1 = first, default 1)
-#   DERIV_RESET_ACCOUNT_ID   the exact demo account to reset (default: the first
-#                            demo account of the chosen credential)
 DEMO_RESET_BASE_URL = "https://api.derivws.com/trading/v1/options"
-DEMO_RESET_ENV_FILE = ".env"
-DEMO_RESET_ATTEMPTS = 3  # tries per reset before giving up
-DEMO_RESET_MAX_IN_A_ROW = 3  # resets with no successful buy in between => stop
-
-_reset_account_cache = {}
+DEMO_RESET_DEFAULT_BALANCE = 10000.0
 
 
-def _load_reset_credentials():
-    """Read PAT_TOKEN / APP_ID pairs from .env (active pairs first)."""
+def _read_reset_credentials():
+    """PAT_TOKEN / APP_ID pairs from .env (cwd first, then next to this script)."""
+    path = ".env"
+    if not os.path.exists(path):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
     tokens, app_ids = [], []
-    with open(DEMO_RESET_ENV_FILE, "r", encoding="utf-8") as file:
-        for raw_line in file:
-            line = raw_line.strip()
-            active = not line.startswith("#")
-            if not active:
-                line = line[1:].strip()
+    with open(path, "r", encoding="utf-8") as file:
+        for line in file:
+            line = line.strip()
+            if line.startswith("#"):
+                continue
             match = re.match(r"^(PAT_TOKEN|APP_ID)\s*=\s*(.*?)\s*$", line)
             if not match:
                 continue
             key, value = match.groups()
             value = value.strip().strip('"').strip("'")
-            if not value:
-                continue
-            (tokens if key == "PAT_TOKEN" else app_ids).append((value, active))
-    if len(tokens) != len(app_ids):
+            if value:
+                (tokens if key == "PAT_TOKEN" else app_ids).append(value)
+    if not tokens or len(tokens) != len(app_ids):
         raise ValueError(
-            f"Credential mismatch in .env: {len(tokens)} PAT_TOKEN(s), "
-            f"{len(app_ids)} APP_ID(s)."
+            f".env needs matching PAT_TOKEN / APP_ID lines "
+            f"(found {len(tokens)} token(s), {len(app_ids)} app id(s))."
         )
-    pairs = [
-        {"pat_token": t[0], "app_id": a[0], "active": t[1] and a[1]}
-        for t, a in zip(tokens, app_ids)
-    ]
-    pairs.sort(key=lambda p: not p["active"])  # stable: uncommented pairs first
-    if not pairs:
-        raise ValueError("No PAT_TOKEN / APP_ID found in .env.")
-    return pairs
+    return list(zip(tokens, app_ids))
 
 
-def _reset_api_request(session, method, endpoint):
-    response = session.request(method, f"{DEMO_RESET_BASE_URL}{endpoint}", timeout=30)
-    if not response.ok:
+def reset_demo_balances_blocking():
+    """Reset every demo account (of every credential in .env) whose balance is
+    below the default. Blocking: call it with asyncio.to_thread. Raises if
+    nothing could be reset. Returns the list of account ids that were reset."""
+    reset_ids, errors = [], []
+    for token, app_id in _read_reset_credentials():
+        session = requests.Session()
+        session.headers.update(
+            {
+                "Authorization": f"Bearer {token}",
+                "Deriv-App-ID": str(app_id),
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            }
+        )
         try:
-            error = response.json()
-        except ValueError:
-            error = response.text
-        raise RuntimeError(f"Deriv API error ({response.status_code}): {error}")
-    return response.json() if response.content else {}
-
-
-def reset_demo_balance_blocking():
-    """Reset the demo balance (blocking; run it with asyncio.to_thread).
-    Returns the new balance as a float when the API reports it, else None."""
-    pairs = _load_reset_credentials()
-    index = int(os.environ.get("DERIV_RESET_CREDENTIAL", "1")) - 1
-    if not 0 <= index < len(pairs):
-        raise ValueError(
-            f"DERIV_RESET_CREDENTIAL out of range (found {len(pairs)} credential pair(s))."
-        )
-    cred = pairs[index]
-
-    session = requests.Session()
-    session.headers.update(
-        {
-            "Authorization": f"Bearer {cred['pat_token']}",
-            "Deriv-App-ID": str(cred["app_id"]),
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-        }
-    )
-    try:
-        account_id = os.environ.get("DERIV_RESET_ACCOUNT_ID") or _reset_account_cache.get(
-            index
-        )
-        if not account_id:
-            result = _reset_api_request(session, "GET", "/accounts")
-            data = result.get("data", [])
+            response = session.get(f"{DEMO_RESET_BASE_URL}/accounts", timeout=15)
+            response.raise_for_status()
+            data = response.json().get("data", [])
             if isinstance(data, dict):
-                accounts = data.get("accounts", [data])
-            elif isinstance(data, list):
-                accounts = data
-            else:
-                accounts = []
-            demo = [a for a in accounts if a.get("account_type") == "demo"]
-            if not demo:
-                raise RuntimeError("No demo account found for this credential.")
-            account_id = demo[0].get("account_id")
-            if not account_id:
-                raise RuntimeError("Demo account has no account_id.")
-            _reset_account_cache[index] = account_id
-
-        result = _reset_api_request(
-            session, "POST", f"/accounts/{account_id}/reset-demo-balance"
-        )
-        print(f"[DEMO RESET] account {account_id} reset")
-        data = result.get("data") if isinstance(result, dict) else None
-        if isinstance(data, dict):
-            try:
-                return float(data.get("balance"))
-            except (TypeError, ValueError):
-                pass
-        return None
-    finally:
-        session.close()
+                data = data.get("accounts", [data])
+            for account in data if isinstance(data, list) else []:
+                if account.get("account_type") != "demo":
+                    continue
+                account_id = account.get("account_id")
+                try:
+                    balance = float(account.get("balance"))
+                except (TypeError, ValueError):
+                    balance = None  # unknown: reset to be safe
+                if not account_id or (
+                    balance is not None and balance >= DEMO_RESET_DEFAULT_BALANCE
+                ):
+                    continue
+                reset = session.post(
+                    f"{DEMO_RESET_BASE_URL}/accounts/{account_id}/reset-demo-balance",
+                    timeout=15,
+                )
+                if reset.ok:
+                    print(f"[DEMO RESET] {account_id}: {balance} -> 10,000 USD")
+                    reset_ids.append(account_id)
+                else:
+                    errors.append(f"{account_id}: HTTP {reset.status_code} {reset.text[:200]}")
+        except Exception as error:
+            errors.append(str(error))
+        finally:
+            session.close()
+    if not reset_ids:
+        raise RuntimeError("; ".join(errors) or "no demo account below 10,000 found")
+    return reset_ids
 
 
 # --------------------------------------------------------------------------- #
@@ -1744,7 +1716,6 @@ class Child:
         self.resolved = set()
         self.pending_order = None  # signal / symbol / stake of the order just sent
         self.resetting = False  # [DEMO RESET] a balance reset is in progress
-        self.reset_streak = 0  # [DEMO RESET] resets since the last successful buy
         self.orders = {}  # contract_id -> that info until the contract resolves
 
         # money management + statistics: fresh per process, never shared
@@ -1989,7 +1960,6 @@ class Child:
             self.release()
             self.show_idle()
             return
-        self.reset_streak = 0  # [DEMO RESET] buy accepted: balance is fine
         self.contract_id = int(cid)
         self.orders[self.contract_id] = self.pending_order
         self.pending_order = None
@@ -2051,35 +2021,27 @@ class Child:
                     self.show_idle()
 
     async def reset_demo_and_resume(self):
-        """Reset the exhausted demo balance, then keep trading as usual."""
+        """Reset the demo balance (retrying until it works), reconnect, resume."""
         try:
-            self.reset_streak += 1
-            if self.reset_streak > DEMO_RESET_MAX_IN_A_ROW:
-                print(
-                    f"[DEMO RESET] {DEMO_RESET_MAX_IN_A_ROW} resets in a row without a "
-                    "successful trade (stake may exceed the reset balance). Stopping."
-                )
-                self.stop.set()
-                return
-            for attempt in range(1, DEMO_RESET_ATTEMPTS + 1):
-                self.busy_since = time.monotonic()  # keep the watchdog quiet
+            attempt = 0
+            while not self.stop.is_set():
+                attempt += 1
                 try:
-                    await asyncio.to_thread(reset_demo_balance_blocking)
+                    await asyncio.to_thread(reset_demo_balances_blocking)
                     break
                 except Exception as error:
-                    print(
-                        f"[DEMO RESET] attempt {attempt}/{DEMO_RESET_ATTEMPTS} "
-                        f"failed: {str(error)}"
-                    )
-                    if attempt == DEMO_RESET_ATTEMPTS:
-                        print("[DEMO RESET] could not reset the balance. Stopping.")
-                        self.stop.set()
-                        return
-                    await asyncio.sleep(2 * attempt)
-            print("[DEMO RESET] done. Resuming trading.")
+                    print(f"[DEMO RESET] attempt {attempt} failed: {str(error)} - retrying")
+                    await asyncio.sleep(min(2 * attempt, 15))
+            if self.stop.is_set():
+                return
+            print("[DEMO RESET] done. Reconnecting and resuming...")
+            if self.ws is not None:  # fresh session so the new balance is picked up
+                try:
+                    await self.ws.close()
+                except Exception:
+                    pass
             self.release()
-            if not self.stop.is_set():
-                self.show_idle()
+            self.show_idle()
         finally:
             self.resetting = False
 
@@ -2092,7 +2054,7 @@ class Child:
                 if not self.resetting:
                     print("[Child] demo balance exhausted. Resetting it and resuming...")
                     self.resetting = True
-                    self.busy = True  # keep the child locked while resetting
+                    self.busy = True  # stay locked while resetting
                     self.busy_since = time.monotonic()
                     self.contract_id = None
                     self.pending_order = None
@@ -2110,7 +2072,7 @@ class Child:
         """Never stay locked on a contract that does not resolve."""
         while True:
             await asyncio.sleep(2)
-            if not self.busy or self.ws is None:
+            if not self.busy or self.ws is None or self.resetting:
                 continue
             if time.monotonic() - self.busy_since < BUSY_TIMEOUT_S:
                 continue
