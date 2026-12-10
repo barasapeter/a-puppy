@@ -117,6 +117,7 @@ except ImportError:
 #       PAT_TOKEN=pat_xxx
 #       APP_ID=xxxxxxxx
 DEMO_RESET_BASE_URL = "https://api.derivws.com/trading/v1/options"
+DEMO_RESET_DEFAULT_BALANCE = 10000.0
 _reset_account_id = None  # this run's demo account, looked up once
 
 
@@ -159,30 +160,40 @@ def reset_demo_balance_blocking():
         }
     )
     try:
-        if not _reset_account_id:
-            response = session.get(f"{DEMO_RESET_BASE_URL}/accounts", timeout=15)
-            if not response.ok:
-                raise RuntimeError(f"HTTP {response.status_code}: {response.text[:200]}")
-            data = response.json().get("data", [])
-            if isinstance(data, dict):
-                data = data.get("accounts", [data])
-            demo = [
-                a for a in (data if isinstance(data, list) else [])
-                if a.get("account_type") == "demo" and a.get("account_id")
-            ]
-            if not demo:
-                raise RuntimeError("no demo account found for this PAT_TOKEN")
-            _reset_account_id = demo[0]["account_id"]
+        response = session.get(f"{DEMO_RESET_BASE_URL}/accounts", timeout=15)
+        if not response.ok:
+            raise RuntimeError(f"HTTP {response.status_code}: {response.text[:200]}")
+        data = response.json().get("data", [])
+        if isinstance(data, dict):
+            data = data.get("accounts", [data])
+        demo = [
+            a for a in (data if isinstance(data, list) else [])
+            if a.get("account_type") == "demo" and a.get("account_id")
+        ]
+        if _reset_account_id:
+            demo = [a for a in demo if a["account_id"] == _reset_account_id] or demo
+        if not demo:
+            raise RuntimeError("no demo account found for this PAT_TOKEN")
+        account = demo[0]
+        _reset_account_id = account["account_id"]
+        try:
+            balance = float(account.get("balance"))
+        except (TypeError, ValueError):
+            balance = None
+        if balance is not None and balance >= DEMO_RESET_DEFAULT_BALANCE:
+            # already topped up (the open session just has not seen it): no POST
+            print(f"[DEMO RESET] {_reset_account_id} already at {balance:,.2f} USD")
+            return
         response = session.post(
             f"{DEMO_RESET_BASE_URL}/accounts/{_reset_account_id}/reset-demo-balance",
             timeout=15,
         )
         if not response.ok:
             raise RuntimeError(f"HTTP {response.status_code}: {response.text[:200]}")
-        print(f"[DEMO RESET] {_reset_account_id} reset to 10,000 USD")
+        before = "?" if balance is None else f"{balance:,.2f}"
+        print(f"[DEMO RESET] {_reset_account_id}: {before} -> 10,000 USD")
     finally:
         session.close()
-
 
 # --------------------------------------------------------------------------- #
 # Configuration
@@ -2429,7 +2440,7 @@ class Bot:
 
     # [DEMO RESET] -------------------------------------------------------
     async def reset_demo_and_resume(self):
-        """Reset the demo balance in the background (retrying until it works), then resume. The WebSocket stays connected."""
+        """Reset the demo balance (retrying with backoff), then reconnect so the new balance is seen."""
         try:
             attempt = 0
             while True:
@@ -2439,10 +2450,17 @@ class Bot:
                     break
                 except Exception as error:
                     print(f"[DEMO RESET] attempt {attempt} failed: {str(error)} - retrying")
-                    await asyncio.sleep(min(2 * attempt, 15))
+                    await asyncio.sleep(min(5 * attempt, 60))  # backs off on 429
             self.balance = None  # unknown until the next buy reports it
-            print("[DEMO RESET] done. Resuming trading.")
-            self.release()
+            print("[DEMO RESET] done. Reconnecting to pick up the new balance...")
+            ws = self.ws
+            if ws is not None:  # the reconnect (on_connect) releases the lock
+                try:
+                    await ws.close()
+                except Exception:
+                    pass
+            else:
+                self.release()
         finally:
             self.resetting = False
 
