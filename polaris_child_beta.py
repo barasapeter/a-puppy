@@ -147,6 +147,13 @@ ENVIRONMENT VARIABLES  (all optional)
                          No node at or above it = no trading until one reaches it.
     CHILD_LEADER_MIN     Best mode: resolved trades a node needs to be ranked
                          (default = the window).
+    CHILD_SWITCH_MARGIN  Best mode: percentage points (default 2) a challenger must be
+                         ABOVE the sitting leader's win rate before the child switches
+                         to it. Closer than that = the leader stays pinned. A leader
+                         that falls below the minimum win rate is still dropped at
+                         once. 0 = off.
+    CHILD_SAMPLE_TOP     Best mode: how many of the leading nodes are sampled to report
+                         how close together they are (default 5).
     CHILD_LOSER_MAX      Best mode: a node whose win rate on the window is at or
                          below this percent is a strong loser and is
                          copied through the adaptive inversion model (default 20;
@@ -275,10 +282,17 @@ try:
     # percent; if no node reaches it the child does not trade (0 = no minimum)
     MIN_WIN_RATE = float(os.environ.get("CHILD_MIN_WIN_RATE", 60))
     BEST_SETTLE_S = float(os.environ.get("CHILD_BEST_SETTLE", 0.6))
+    # [PIN] anti-flip: the sitting leader is pinned. A challenger only takes over
+    # when its effective win rate is MORE than SWITCH_MARGIN percentage points above
+    # the leader's. The top SAMPLE_TOP nodes are sampled to report how bunched up
+    # the leading pack is. 0 = off (old behaviour: any lead switches).
+    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 2))
+    SAMPLE_TOP = int(os.environ.get("CHILD_SAMPLE_TOP", 5))
 except ValueError:
     sys.exit(
         "CHILD_LEADER_WINDOW must be a whole number or 'all', CHILD_LEADER_MIN a whole "
-        "number, and CHILD_LOSER_MAX / CHILD_MIN_WIN_RATE / CHILD_BEST_SETTLE numbers."
+        "number, and CHILD_LOSER_MAX / CHILD_MIN_WIN_RATE / CHILD_BEST_SETTLE / "
+        "CHILD_SWITCH_MARGIN numbers (CHILD_SAMPLE_TOP a whole number)."
     )
 # Nodes that resolve the same trade report a few hundred ms apart. A re-rank
 # waits until BEST_SETTLE_S after the LAST update (at most BEST_SETTLE_MAX_S after
@@ -381,6 +395,8 @@ if not (0 <= LOSER_MAX_RATE < 50) or BEST_SETTLE_S < 0:
     sys.exit("Invalid best-mode settings: CHILD_LOSER_MAX must be in [0, 50) and CHILD_BEST_SETTLE >= 0.")
 if not (0 <= MIN_WIN_RATE <= 100):
     sys.exit("Invalid best-mode settings: CHILD_MIN_WIN_RATE must be between 0 and 100 (percent).")
+if not (0 <= SWITCH_MARGIN < 100) or SAMPLE_TOP < 2:
+    sys.exit("Invalid best-mode settings: CHILD_SWITCH_MARGIN must be in [0, 100) and CHILD_SAMPLE_TOP >= 2.")
 INVERSE_SIGNAL = {"PUT": "CALL", "CALL": "PUT"}
 
 
@@ -779,6 +795,12 @@ class Reporter:
             + (" (strong loser: adaptive inversion)" if board.leader and board.leader_invert else "")
         )
         scope = "all resolved trades" if LEADER_ALL else f"last {LEADER_WINDOW}"
+        if SWITCH_MARGIN > 0:
+            pin = board.pin_text()
+            print(
+                f"   Pin: leader switches only when overtaken by > {SWITCH_MARGIN:g} pts"
+                + (f" | blocked now: {pin}" if pin else "")
+            )
         print(f"   Minimum win rate to be copied: {min_rate_text()}")
         print(f"   Ranking now ({scope}; W/L history = last {history_size()}, oldest -> newest):")
         rows = board.ranking()
@@ -1004,6 +1026,7 @@ class LeaderBoard:
         self.leader = None
         self.leader_invert = False  # True while the leader is a strong loser
         self.previous_invert = False
+        self.pin_info = None  # set by decide() when a switch was blocked
 
     def _peer(self, name):
         return self.peers.setdefault(
@@ -1145,10 +1168,14 @@ class LeaderBoard:
 
     def decide(self):
         """Pick the leader: the highest effective win rate. A tie keeps the current
-        leader. Returns (ranking, previous leader, changed); `changed` also covers
-        the same node moving between plain and strong-loser copying."""
+        leader. The sitting leader is PINNED: a challenger only replaces it when its
+        effective rate is more than SWITCH_MARGIN points above the leader's. Returns
+        (ranking, previous leader, changed); `changed` also covers the same node
+        moving between plain and strong-loser copying. When a switch is blocked,
+        `self.pin_info` describes it (otherwise None)."""
         rows = self.ranking()
         previous, self.previous_invert = self.leader, self.leader_invert
+        self.pin_info = None
         # SAFETY: only nodes at or above the minimum win rate can lead; if there is
         # none, there is no leader and nothing is executed until one reaches it
         candidates = [r for r in rows if r["qualifies"]]
@@ -1163,9 +1190,41 @@ class LeaderBoard:
                 or next((r for r in tied if r["name"] == previous), None)
                 or tied[0]
             )
+            # [PIN] the sitting leader is still qualified and ranked: only a clear
+            # overtake (> SWITCH_MARGIN points) may replace it
+            sitting = next((r for r in candidates if r["name"] == previous), None)
+            if SWITCH_MARGIN > 0 and sitting is not None and chosen["name"] != previous:
+                margin = Fraction(str(SWITCH_MARGIN)) / 100
+                gap = chosen["effective"] - sitting["effective"]
+                if gap <= margin:
+                    sample = candidates[:SAMPLE_TOP]
+                    self.pin_info = {
+                        "leader": previous,
+                        "challenger": chosen["name"],
+                        "gap": gap,
+                        "margin": margin,
+                        "spread": sample[0]["effective"] - sample[-1]["effective"],
+                        "sampled": len(sample),
+                        "within": sum(
+                            1 for r in sample if sitting["effective"] - r["effective"] <= margin
+                            and r["effective"] - sitting["effective"] <= margin
+                        ),
+                    }
+                    chosen = sitting
             leader, invert = chosen["name"], chosen["invert"]
         self.leader, self.leader_invert = leader, invert
         return rows, previous, (leader, invert) != (previous, self.previous_invert)
+
+    def pin_text(self):
+        """One line describing the last blocked switch (None if nothing was blocked)."""
+        i = self.pin_info
+        if not i:
+            return None
+        return (
+            f"{i['challenger']} is only {float(i['gap']) * 100:.1f} pts above {i['leader']} "
+            f"(needs > {float(i['margin']) * 100:g}); top {i['sampled']} spread "
+            f"{float(i['spread']) * 100:.1f} pts, {i['within']}/{i['sampled']} within the margin of the leader"
+        )
 
     def best_below_text(self):
         """The strongest ranked node that is below the minimum win rate (for messages)."""
@@ -1425,6 +1484,11 @@ class BestFollower:
     def _rank(self):
         """Pick the leader on the current data and report a change."""
         rows, previous, changed = self.board.decide()
+        info = self.board.pin_info
+        key = (info["leader"], info["challenger"]) if info else None
+        if key is not None and key != getattr(self, "_last_pin", None):
+            print(f"[BEST] SWITCH BLOCKED, {info['leader']} stays pinned: {self.board.pin_text()}")
+        self._last_pin = key
         if changed:
             leader, invert = self.board.leader, self.board.leader_invert
             # a new context: the strong-loser inversion state is thrown away, so the
