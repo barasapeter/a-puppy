@@ -286,7 +286,7 @@ try:
     # when its effective win rate is MORE than SWITCH_MARGIN percentage points above
     # the leader's. The top SAMPLE_TOP nodes are sampled to report how bunched up
     # the leading pack is. 0 = off (old behaviour: any lead switches).
-    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 2))
+    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 4.5))
     SAMPLE_TOP = int(os.environ.get("CHILD_SAMPLE_TOP", 5))
 except ValueError:
     sys.exit(
