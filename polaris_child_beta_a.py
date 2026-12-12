@@ -161,6 +161,10 @@ ENVIRONMENT VARIABLES  (all optional)
                          better position.
     CHILD_SAMPLE_TOP     Best mode: how many of the leading nodes are sampled to report
                          how close together they are (default 5).
+    CHILD_STALE_AFTER    Best mode: seconds (default 120, 0 = off). A node that has not
+                         resolved a trade for this long while the rest of the network
+                         kept moving is STALE: it is deranked (it can neither lead nor
+                         be copied) until it resolves a trade again.
     CHILD_LOSER_MAX      Best mode: a node whose win rate on the window is at or
                          below this percent is a strong loser and is
                          copied through the adaptive inversion model (default 20;
@@ -264,7 +268,7 @@ MAX_STAKE = 1500.0
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE = 1
-MARTINGALE_MULTIPLIER = 2
+MARTINGALE_MULTIPLIER = 1
 MAX_MARTINGALE_STEPS = 10
 RECOVERY_ENABLED = True
 
@@ -303,11 +307,14 @@ try:
     # PIN_MAX_POS positions; below that the pin is overridden and the child moves
     # to the real leader at once.
     PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 3))
+    # [STALE] a node that has not resolved a trade for this many seconds while the
+    # rest of the network kept moving is deranked until it moves again (0 = off)
+    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 120))
 except ValueError:
     sys.exit(
         "CHILD_LEADER_WINDOW must be a whole number or 'all', CHILD_LEADER_MIN a whole "
         "number, and CHILD_LOSER_MAX / CHILD_MIN_WIN_RATE / CHILD_BEST_SETTLE / "
-        "CHILD_SWITCH_MARGIN numbers (CHILD_SAMPLE_TOP / CHILD_PIN_MAX_POS whole numbers)."
+        "CHILD_SWITCH_MARGIN / CHILD_STALE_AFTER numbers (CHILD_SAMPLE_TOP / CHILD_PIN_MAX_POS whole numbers)."
     )
 # Nodes that resolve the same trade report a few hundred ms apart. A re-rank
 # waits until BEST_SETTLE_S after the LAST update (at most BEST_SETTLE_MAX_S after
@@ -412,6 +419,8 @@ if not (0 <= LOSER_MAX_RATE < 50) or BEST_SETTLE_S < 0:
     sys.exit("Invalid best-mode settings: CHILD_LOSER_MAX must be in [0, 50) and CHILD_BEST_SETTLE >= 0.")
 if not (0 <= MIN_WIN_RATE <= 100):
     sys.exit("Invalid best-mode settings: CHILD_MIN_WIN_RATE must be between 0 and 100 (percent).")
+if STALE_AFTER < 0:
+    sys.exit("Invalid best-mode settings: CHILD_STALE_AFTER must be >= 0 seconds (0 = off).")
 if not (0 <= SWITCH_MARGIN < 100) or SAMPLE_TOP < 2 or PIN_MAX_POS < 1:
     sys.exit(
         "Invalid best-mode settings: CHILD_SWITCH_MARGIN must be in [0, 100], "
@@ -1063,6 +1072,8 @@ class LeaderBoard:
         self.previous_copied_invert = False
         self.pin_info = None  # set by decide() when a switch was blocked (pinned)
         self.override_info = None  # set by decide() when the pin was overridden
+        self.network_last = None  # when any node last resolved a trade (monotonic)
+        self.resumed_at = None  # when the network last started moving after a quiet spell
 
     def _peer(self, name):
         return self.peers.setdefault(
@@ -1077,6 +1088,8 @@ class LeaderBoard:
                 "connected": False,
                 "descendant": False,
                 "echo": False,
+                "sig": None,  # fingerprint of its results, to see when it resolves a trade
+                "last_move": None,  # when that fingerprint last changed (monotonic)
             },
         )
 
@@ -1093,15 +1106,41 @@ class LeaderBoard:
                 peer[key] = metrics[key]
         if isinstance(metrics.get("net_pl"), (int, float)):
             peer["net_pl"] = float(metrics["net_pl"])
-        if not isinstance(metrics.get("recent"), list):
-            return
-        recent = []
-        for item in metrics["recent"]:
-            try:
-                recent.append((bool(item[0]), float(item[1])))
-            except (TypeError, ValueError, IndexError):
-                continue
-        peer["recent"] = recent
+        if isinstance(metrics.get("recent"), list):
+            recent = []
+            for item in metrics["recent"]:
+                try:
+                    recent.append((bool(item[0]), float(item[1])))
+                except (TypeError, ValueError, IndexError):
+                    continue
+            peer["recent"] = recent
+        self._note_move(peer)
+
+    def _note_move(self, peer):
+        """A node MOVES when its results change (it resolved a trade, or cleared its
+        record). A hello, a repeated report or a broadcast signal does not count: a
+        node whose purchases keep failing still broadcasts signals."""
+        now = time.monotonic()
+        sig = (peer["wins"], peer["losses"], len(peer["recent"]), tuple(peer["recent"][-3:]))
+        if peer["last_move"] is None:
+            peer["last_move"] = now  # first sight: its grace period starts now
+        elif sig != peer["sig"]:
+            peer["last_move"] = now
+            if self.network_last is None or now - self.network_last > STALE_AFTER:
+                self.resumed_at = now  # the network was quiet: everyone gets a fresh grace
+            self.network_last = now
+        peer["sig"] = sig
+
+    def stale_for(self, name):
+        """Seconds the node has lagged behind the freshest node, if that is more than
+        STALE_AFTER (the node is STALE); None otherwise. Measured against the network,
+        not the clock, so a quiet market (nobody moving) makes nobody stale, and after
+        a quiet spell every node gets STALE_AFTER seconds to resolve its first trade."""
+        p = self.peers.get(name)
+        if STALE_AFTER <= 0 or self.network_last is None or not p or p["last_move"] is None:
+            return None
+        lag = self.network_last - max(p["last_move"], self.resumed_at or 0.0)
+        return lag if lag > STALE_AFTER else None
 
     def set_connected(self, name, flag):
         self._peer(name)["connected"] = bool(flag)
@@ -1142,6 +1181,7 @@ class LeaderBoard:
             or p["descendant"]
             or p["echo"]
             or (p["mode"] == "best" and name != SELECTED_NODE)
+            or self.stale_for(name) is not None  # deranked until it moves again
         ):
             return False
         wins, losses, _ = self.window(name)
@@ -1211,6 +1251,18 @@ class LeaderBoard:
         if row is None:
             return None
         return 1 + sum(1 for r in candidates if r["effective"] > row["effective"])
+
+    def pin_overridden(self):
+        """True when the node being copied has fallen below position PIN_MAX_POS on the
+        CURRENT data. decide() then overrides the pin (whatever the margin) and moves
+        to the leader; callers use this to re-rank at once instead of waiting for the
+        settle timer, so no signal is executed from a node that is already out."""
+        cur = self.copied
+        if cur is None or SWITCH_MARGIN <= 0:
+            return False
+        candidates = [r for r in self.ranking() if r["qualifies"]]
+        pos = self.position(cur, candidates)
+        return pos is not None and pos > PIN_MAX_POS
 
     def decide(self):
         """Pick the LEADER (highest effective win rate; a tie keeps the node already
@@ -1375,6 +1427,8 @@ class LeaderBoard:
                 why = "best-mode"
             elif p["descendant"] or p["echo"]:
                 why = "downstream of me"
+            elif self.stale_for(name) is not None:
+                why = f"stale {self.stale_for(name):.0f}s"
             else:
                 wins, losses, _ = self.window(name)
                 why = f"warming up {wins + losses}/{LEADER_MIN_TRADES}"
@@ -1399,6 +1453,7 @@ class BestFollower:
         self._t0 = None  # when the first ladder read happened
         self._wanted = set()  # nodes we subscribe to
         self._reported = set()  # nodes that have sent at least one message
+        self._stale = set()  # nodes currently deranked as stale
 
     # ------------------------------------------------------------ discovery
     async def run(self):
@@ -1545,7 +1600,12 @@ class BestFollower:
                 self.c.set_state(self.idle_text())
             return
         leader = self.board.copied
-        if now or leader is None or not self.board.usable(leader):
+        if (
+            now
+            or leader is None
+            or not self.board.usable(leader)
+            or self.board.pin_overridden()  # copied node fell out of the top positions
+        ):
             self._cancel_timer()
             self._rank()
             return
@@ -1573,6 +1633,20 @@ class BestFollower:
 
     def _rank(self):
         """Pick the leader and the node to copy on the current data; report changes."""
+        stale_now = {
+            n for n, p in self.board.peers.items()
+            if p["connected"] and self.board.stale_for(n) is not None
+        }
+        for n in sorted(stale_now - self._stale):
+            print(
+                f"[BEST] STALE: {n} has not resolved a trade for "
+                f"{self.board.stale_for(n):.0f}s while the network kept moving; "
+                f"deranked until it moves again"
+            )
+        for n in sorted(self._stale - stale_now):
+            if n in self.board.peers:
+                print(f"[BEST] {n} is moving again; back in the ranking")
+        self._stale = stale_now
         rows, previous, changed = self.board.decide()
         board = self.board
         # a blocked switch (the former leader stays pinned): said once per pair
@@ -1631,6 +1705,9 @@ class BestFollower:
             if BEST_SHOW_IGNORED:
                 print(f"[BEST] not ready yet ({self.idle_text()[len('[Best Offline] '):]}): ignored {contract} from {name}")
             return
+        if self.board.pin_overridden():  # never execute from a node that has fallen out
+            self._cancel_timer()
+            self._rank()
         leader, invert = self.board.copied, self.board.copied_invert
         if leader is None:
             if BEST_SHOW_IGNORED:

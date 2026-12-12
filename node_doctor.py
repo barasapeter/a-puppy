@@ -81,7 +81,7 @@ try:
 except ImportError:
     websockets = None
 
-from launch_nodes import (  # noqa: E402  (reuse the launcher's own logic)
+from node_launcher import (  # noqa: E402  (reuse the launcher's own logic)
     HERE, IS_WINDOWS, PARENT_NAME, base_env, mask, preflight_auth, read_credentials,
 )
 
