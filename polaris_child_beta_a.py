@@ -264,7 +264,7 @@ MAX_STAKE = 1500.0
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE = 1
-MARTINGALE_MULTIPLIER = 1
+MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 RECOVERY_ENABLED = True
 
@@ -272,6 +272,10 @@ MAX_SESSION_LOSS = None  # e.g. 300.0: stop this child once its net P&L <= -300
 MAX_EVENT_AGE_S = 5.0  # ignore signals older than this (None = off);
 #                       needs synced clocks if the parent is on another machine
 BUSY_TIMEOUT_S = 30.0  # unresolved contract: query its status, then give up
+# [PURCHASE FAILURES] this many purchases in a row that fail (API error on the buy,
+# order could not be sent, no answer, no contract id) wipe the child's whole trade
+# history and restart it from scratch. A successful purchase resets the count.
+BUY_FAIL_LIMIT = 2
 
 # [BEST] mode "best": follow the best performer across ALL running nodes. Every
 # node broadcasts its live results; the child ranks the nodes by win rate over
@@ -377,6 +381,8 @@ THRESHOLD_PRECISION = 6
 
 REQ_BUY, REQ_POC, REQ_POC_QUERY = 6005, 6007, 6008
 
+if BUY_FAIL_LIMIT < 1:
+    raise ValueError("BUY_FAIL_LIMIT must be >= 1")
 if STAKE_MODE not in ("martingale", "fixed"):
     raise ValueError('STAKE_MODE must be "martingale" or "fixed"')
 if TARGET_PL is not None and TARGET_PL <= 0:
@@ -1779,6 +1785,16 @@ class Child:
         self.orders = {}  # contract_id -> that info until the contract resolves
 
         # money management + statistics: fresh per process, never shared
+        self.reset_stats()
+
+        self.reporter = Reporter(self)
+        self.best = None  # BestFollower, only in mode "best"
+
+    # ----------------------------------------------------------------- utils
+    def reset_stats(self):
+        """Everything a fresh start has: stake, P&L, streaks, win/loss counts, the
+        inversion state and the broadcast trade history. Used by __init__ and by
+        the purchase-failure reset."""
         self.stake = BASE_STAKE
         self.mg_step = 0
         self.wins = self.losses = self.unresolved = 0
@@ -1789,13 +1805,34 @@ class Child:
         self.min_bankroll = BASE_STAKE
         self.loss_streak_counts = {}
         self.win_streak_counts = {}
-
+        self.buy_failures = 0  # purchases that failed in a row
         self.inversion = AdaptiveInversion()  # this child's own inversion state
-        self.reporter = Reporter(self)
         self.recent = deque(maxlen=BROADCAST_RECENT)  # last resolved trades (won, profit)
-        self.best = None  # BestFollower, only in mode "best"
 
-    # ----------------------------------------------------------------- utils
+    def purchase_failed(self, reason):
+        """A purchase did not happen. Free the child; after BUY_FAIL_LIMIT failures
+        in a row clear the win/loss record (counts and the broadcast recent trades)
+        so other nodes see this child as warming up. Stake, martingale step, P&L,
+        min bankroll, unresolved count, streaks and the inversion state are kept."""
+        self.release()
+        self.buy_failures += 1
+        if self.buy_failures >= BUY_FAIL_LIMIT:
+            print(
+                f"[Child] Purchase failed {self.buy_failures} times in a row ({reason}). "
+                f"Clearing wins/losses and the broadcast trade history."
+            )
+            self.wins = self.losses = 0
+            self.recent.clear()
+            self.buy_failures = 0
+            if self.feed is not None:  # subscribers / best mode see the empty history
+                self.feed.publish({"type": "metrics", "metrics": self.live_metrics()})
+        else:
+            print(
+                f"[Child] Purchase failed ({self.buy_failures}/{BUY_FAIL_LIMIT} in a row): "
+                f"{reason}"
+            )
+        self.show_idle()
+
     async def send(self, payload):
         await self.ws.send(dumps(payload))
 
@@ -1977,22 +2014,26 @@ class Child:
             # into THAT engine even if the best-mode context has changed meanwhile
             "engine": self.inversion if use_engine else None,
         }
-        await self.send(
-            {
-                "buy": "1",
-                "price": stake,
-                "parameters": {
-                    "amount": stake,
-                    "basis": "stake",
-                    "contract_type": signal,
-                    "currency": CURRENCY,
-                    "duration": 1,
-                    "duration_unit": "t",
-                    "underlying_symbol": symbol,
-                },
-                "req_id": REQ_BUY,
-            }
-        )
+        try:
+            await self.send(
+                {
+                    "buy": "1",
+                    "price": stake,
+                    "parameters": {
+                        "amount": stake,
+                        "basis": "stake",
+                        "contract_type": signal,
+                        "currency": CURRENCY,
+                        "duration": 1,
+                        "duration_unit": "t",
+                        "underlying_symbol": symbol,
+                    },
+                    "req_id": REQ_BUY,
+                }
+            )
+        except Exception as error:  # connection dropped: the order never left
+            self.purchase_failed(f"order could not be sent: {str(error) or type(error).__name__}")
+            return
         # broadcast what THIS child executes, for the children subscribed to it
         self.feed.publish(
             {
@@ -2017,9 +2058,9 @@ class Child:
         cid = info.get("contract_id")
         if cid is None:
             print("[Child] buy response had no contract ID")
-            self.release()
-            self.show_idle()
+            self.purchase_failed("buy response had no contract ID")
             return
+        self.buy_failures = 0  # a purchase went through: the failure run is over
         self.contract_id = int(cid)
         self.orders[self.contract_id] = self.pending_order
         self.pending_order = None
@@ -2089,8 +2130,7 @@ class Child:
             self.stop.set()
             return
         if data.get("req_id") == REQ_BUY and self.contract_id is None:
-            self.release()
-            self.show_idle()
+            self.purchase_failed(str(message))
 
     # ------------------------------------------------------------- loops
     async def watchdog(self):
@@ -2115,6 +2155,9 @@ class Child:
                     )
                 except Exception as error:
                     print(f"[Child] status query failed: {str(error)}")
+            elif self.contract_id is None:  # the buy request was never answered
+                print("[Child] buy request got no answer: releasing")
+                self.purchase_failed("no answer to the buy request")
             else:
                 print("[Child] contract still unresolved: releasing (result unknown)")
                 self.unresolved += 1
