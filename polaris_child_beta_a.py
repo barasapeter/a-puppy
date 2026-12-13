@@ -193,7 +193,7 @@ its own terminal. A child can only subscribe to a node that is already running.
 # - N
 # - SWITCH_MARGIN
 # - CHILD_PIN_MAX_POS
-# Ensure if either is high, the rest should be high as well.
+# Ensure if either is high, the rest should be proportionally high as well.
 # if one is low, others should be proportionally lower too.
 # MY HUMAN OBSERVATION: Both perform well in right proportions, but lower quantities are riskier than higer quantities. Just an observation, 
 # still observing to filter noise.
