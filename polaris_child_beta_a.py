@@ -186,6 +186,17 @@ Start order: the parent first (it hosts the ladder), then the children, each in
 its own terminal. A child can only subscribe to a node that is already running.
 """
 
+# NOTE TO SELF: a number N = their last N resolved trades (1-200), or 'all' = all resolved trades; this variable is almost directly proportional to SWITCH_MARGIN.
+# For successful best mode runs, if N is lower, SWITCH_MARGIN should also be lower. If N is higher, SWITCH_MARGIN should also be higher. 
+# This is just an observation, I'll keep testing this observation until it is a solid basis.
+# Keep the following variables in careful proportions:
+# - N
+# - SWITCH_MARGIN
+# - CHILD_PIN_MAX_POS
+# Ensure if either is high, the rest should be high as well.
+# if one is low, others should be proportionally lower too.
+# MY HUMAN OBSERVATION: Both perform well in right proportions, but lower quantities are riskier than higer quantities. Just an observation, 
+# still observing to filter noise.
 import argparse
 import asyncio
 import json
@@ -306,10 +317,10 @@ try:
     # [PIN] a pinned former leader is only kept while it is still within the top
     # PIN_MAX_POS positions; below that the pin is overridden and the child moves
     # to the real leader at once.
-    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 3))
+    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 10))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
-    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 5))
+    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 60))
 except ValueError:
     sys.exit(
         "CHILD_LEADER_WINDOW must be a whole number or 'all', CHILD_LEADER_MIN a whole "
