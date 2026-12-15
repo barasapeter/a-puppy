@@ -1,0 +1,1346 @@
+Entry 2213.80 -> Exit 2213.61 | Buy 1.00 | Signal CALL (copied from c34)
+===========================================❗ [CLS 1]
+   TRADE RESOLVED | ID: 23800604839    [URSVD 0]
+   Result: LOST  MXLS6 MXWS6
+   Current P&L: -1.00 USD MXPL 113.60
+   Win rate: 67% 2W 1L     [MINPL -53.47]
+   LS 6x5 5x5 4x6 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 117.47 USD 
+   Net P&L: +112.60 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c34 (former leader, position 2, 66% on last 35 (23W 12L))
+   Executed: CALL
+   Leader now: c29
+   Copying now: c34 (former leader, pinned)
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10 | blocked now: still copying c34 (former leader, position 2); leader c29 is 5.7 pts ahead (needs > 10); top 5 spread 8.6 pts
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           71%   25W  10L  WLWWWLWWWLLWWLLWWLWWWWWWWLWWWLLWWWW  LEADER
+      2. c03           66%   23W  12L  WLLWLLWWLWWWLWWWLWWWLWLWLWWWWLWWWWL
+      3. c15           66%   23W  12L  WLWWLWLLWLLWWWWWLLWWWWLWLWLLWWWWWWW
+      4. c34           66%   23W  12L  LWLLWLWWLWWWWWWWWLWLLWWWWLLWWLLWWWW  COPYING (former leader)
+      5. c16           63%   22W  13L  WLWWLWLLWLLLWWWWLLWWWWLWLWLLWWWWWWW
+      6. c24           63%   22W  13L  LWLLWLWWWLLWWWWWWLWWWLLWLWLLWWLWWWW
+      7. c30           63%   22W  13L  WLLLWLLWLLWWLLWWLWWWWWWWLWWWLLWWWWW
+      8. c35           63%   22W  13L  LWWWWWWLLLLWLWLWWLLLWWWWLWWWWLLWWWW
+      9. c46           63%   22W  13L  WLWWLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWW
+     10. c47           63%   22W  13L  WLWWLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWW
+     11. c04           60%   21W  14L  WLLLWWLLWLLWLWWWLWWWLWLWLWWWWLWWWWL
+     12. c05           60%   21W  14L  WLWWWLLWWLWWLWLLLWLLWLWLWLWWWWLWWWW
+        ... +37 more
+   Not ranked: c39 (warming up 2/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from c34 (former leader, pinned; leader is c29)...
+[BEST] ignored PUT from parent (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c01 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c02 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c03 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c04 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c05 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c06 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c23 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c24 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c25 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c26 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c28 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c29 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c30 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c31 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c32 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c33 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] PUT from c34 (former leader, position 2, 66% on last 35 (23W 12L)) -> executing
+[Best Active] Signal PUT received | stake 2.00 | trade open
+[BEST] ignored PUT from c35 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c36 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c37 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c38 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c39 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c40 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c41 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c42 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c43 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c44 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c45 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c46 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c47 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c48 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c49 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from shosho (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+
+Entry 2214.35 -> Exit 2214.58 | Buy 2.00 | Signal PUT (copied from c34)
+===========================================❗❗ [CLS 2]
+   TRADE RESOLVED | ID: 23800609979    [URSVD 0]
+   Result: LOST  MXLS6 MXWS6
+   Current P&L: -2.00 USD MXPL 113.60
+   Win rate: 50% 2W 2L     [MINPL -53.47]
+   LS 6x5 5x5 4x6 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 117.47 USD 
+   Net P&L: +110.60 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c34 (former leader, position 2, 66% on last 35 (23W 12L))
+   Executed: PUT
+   Leader now: c29
+   Copying now: c34 (former leader, pinned)
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10 | blocked now: still copying c34 (former leader, position 2); leader c29 is 5.7 pts ahead (needs > 10); top 5 spread 8.6 pts
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           71%   25W  10L  LWWWLWWWLLWWLLWWLWWWWWWWLWWWLLWWWWW  LEADER
+      2. c03           66%   23W  12L  WLLWLLWWLWWWLWWWLWWWLWLWLWWWWLWWWWL
+      3. c24           66%   23W  12L  WLLWLWWWLLWWWWWWLWWWLLWLWLLWWLWWWWW
+      4. c34           66%   23W  12L  WLLWLWWLWWWWWWWWLWLLWWWWLLWWLLWWWWL  COPYING (former leader)
+      5. c15           63%   22W  13L  LWWLWLLWLLWWWWWLLWWWWLWLWLLWWWWWWWL
+      6. c30           63%   22W  13L  WLLLWLLWLLWWLLWWLWWWWWWWLWWWLLWWWWW
+      7. c35           63%   22W  13L  WWWWWWLLLLWLWLWWLLLWWWWLWWWWLLWWWWL
+      8. c46           63%   22W  13L  LWWLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWWW
+      9. c47           63%   22W  13L  LWWLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWWW
+     10. c04           60%   21W  14L  WLLLWWLLWLLWLWWWLWWWLWLWLWWWWLWWWWL
+     11. c11           60%   21W  14L  WLLWLLLLWWWWWLLWWWWWLWLWLWWWWWLLWLW
+     12. c16           60%   21W  14L  LWWLWLLWLLLWWWWLLWWWWLWLWLLWWWWWWWL
+        ... +37 more
+   Not ranked: c39 (warming up 3/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from c34 (former leader, pinned; leader is c29)...
+[BEST] ignored PUT from parent (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c01 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c02 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c03 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c04 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c05 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c06 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c23 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c24 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c25 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c26 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 2, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c01 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c02 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c03 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c04 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c05 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c06 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c23 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c24 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c25 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c26 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c01 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c02 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c03 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c04 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c05 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c06 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c23 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c24 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c25 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c26 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c01 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c02 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c03 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c04 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c05 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c06 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c23 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c24 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c25 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c26 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c01 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c02 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c03 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c04 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c05 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c06 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c20 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c21 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c22 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c23 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c24 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c25 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c26 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 3, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c01 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c02 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c03 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c04 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c05 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c06 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c07 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c08 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c10 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c11 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c12 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c13 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c14 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c15 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c16 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c17 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c18 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c19 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c23 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c24 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c25 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c26 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c27 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c01 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c02 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c03 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c04 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c05 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c06 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c07 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c08 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c10 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c11 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c12 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c13 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c14 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c15 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c16 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c17 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c18 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c19 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c23 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c24 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c25 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c26 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c27 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from parent (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c01 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c02 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c03 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c04 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c05 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c06 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c07 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c08 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c10 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c11 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c12 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c13 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c14 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c15 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c16 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c17 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c18 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c19 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c20 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c21 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c22 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c23 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c24 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c25 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c26 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c27 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c29 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c30 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c31 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c32 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c33 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from shosho (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] CALL from c34 (former leader, position 4, 66% on last 35 (23W 12L)) -> executing
+[Best Active] Signal CALL received | stake 4.00 | trade open
+[BEST] ignored CALL from c35 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c36 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c37 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c38 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c39 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c40 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c41 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c42 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c43 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c44 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c45 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c46 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c47 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c48 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c49 (copying c34: former leader, position 4, 66% on last 35 (23W 12L))
+
+Entry 2212.26 -> Exit 2211.95 | Buy 4.00 | Signal CALL (copied from c34)
+===========================================❗❗❗ [CLS 3]
+   TRADE RESOLVED | ID: 23800656819    [URSVD 0]
+   Result: LOST  MXLS6 MXWS6
+   Current P&L: -4.00 USD MXPL 113.60
+   Win rate: 40% 2W 3L     [MINPL -53.47]
+   LS 6x5 5x5 4x6 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 117.47 USD 
+   Net P&L: +106.60 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c34 (former leader, position 4, 66% on last 35 (23W 12L))
+   Executed: CALL
+   Leader now: c29
+   Copying now: c34 (former leader, pinned)
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10 | blocked now: still copying c34 (former leader, position 4); leader c29 is 5.7 pts ahead (needs > 10); top 5 spread 5.7 pts
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           71%   25W  10L  LLWWLLWWLWWWWWWWLWWWLLWWWWWWWLWWWWL  LEADER
+      2. c11           69%   24W  11L  WWWWWLLWWWWWLWLWLWWWWWLLWLWLWLWWWLW
+      3. c24           69%   24W  11L  LLWWWWWWLWWWLLWLWLLWWLWWWWWWWLWWWLW
+      4. c03           66%   23W  12L  LWWWLWWWLWWWLWLWLWWWWLWWWWLWLWLLWWL
+      5. c34           66%   23W  12L  WLLWLWWLWWWWWWWWLWLLWWWWLLWWLLWWWWL  COPYING (former leader)
+      6. c46           66%   23W  12L  WWLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWW
+      7. c47           66%   23W  12L  WWLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWW
+      8. c04           63%   22W  13L  WLLWLWWWLWWWLWLWLWWWWLWWWWLWLWLLWWL
+      9. c25           63%   22W  13L  LLWWWWWWLWWWLLWLWLLLLLWWWWWWWLWWWLW
+     10. c30           63%   22W  13L  LLLWLLWLLWWLLWWLWWWWWWWLWWWLLWWWWWW
+     11. c15           60%   21W  14L  LLWWWWWLLWWWWLWLWLLWWWWWWWLWLWLLLWL
+     12. c26           60%   21W  14L  LLWWWWWWLWWWLLWLWLLLWWLLLWWWWLWWWLW
+        ... +37 more
+   Not ranked: c39 (warming up 5/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from c34 (former leader, pinned; leader is c29)...
+[BEST] ignored PUT from parent (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c01 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c02 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c03 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c04 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c05 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c06 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c07 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c08 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c09 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c10 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c11 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c12 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c13 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c14 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c15 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c16 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c17 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c18 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c19 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c20 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c21 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c22 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c23 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c24 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c25 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c26 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c27 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c28 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c29 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c30 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c31 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c32 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from shosho (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c33 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] PUT from c34 (former leader, position 6, 63% on last 35 (22W 13L)) -> executing
+[Best Active] Signal PUT received | stake 8.00 | trade open
+[BEST] ignored CALL from c35 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c36 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c37 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c38 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c39 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c40 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c41 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c42 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c43 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c44 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored CALL from c45 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c46 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c47 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c48 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] ignored PUT from c49 (copying c34: former leader, position 6, 63% on last 35 (22W 13L))
+[BEST] Leader: c29 (74% on last 35 (26W 9L))  <- was c34 (63% on last 35 (22W 13L))
+       ranking: c29 74% (26W 9L) LEADER COPYING | c03 69% (24W 11L) | c24 69% (24W 11L) | c11 66% (23W 12L) | c30 66% (23W 12L) | c04 63% (22W 13L) | c15 63% (22W 13L) | c25 63% (22W 13L) | +41 more
+
+Entry 2211.99 -> Exit 2212.14 | Buy 8.00 | Signal PUT (copied from c34)
+===========================================❗❗❗❗ [CLS 4]
+   TRADE RESOLVED | ID: 23800662039    [URSVD 0]
+   Result: LOST  MXLS6 MXWS6
+   Current P&L: -8.00 USD MXPL 113.60
+   Win rate: 33% 2W 4L     [MINPL -53.47]
+   LS 6x5 5x5 4x7 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 117.47 USD 
+   Net P&L: +98.60 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c34 (former leader, position 6, 63% on last 35 (22W 13L))
+   Executed: PUT
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           74%   26W   9L  LWWLLWWLWWWWWWWLWWWLLWWWWWWWLWWWWLW  LEADER  COPYING
+      2. c24           69%   24W  11L  LWWWWWWLWWWLLWLWLLWWLWWWWWWWLWWWLWL
+      3. c03           66%   23W  12L  WWLWWWLWWWLWLWLWWWWLWWWWLWLWLLWWLWL
+      4. c11           66%   23W  12L  WWWWLLWWWWWLWLWLWWWWWLLWLWLWLWWWLWL
+      5. c30           66%   23W  12L  LLWLLWLLWWLLWWLWWWWWWWLWWWLLWWWWWWW
+      6. c04           63%   22W  13L  LLWLWWWLWWWLWLWLWWWWLWWWWLWLWLLWWLW
+      7. c15           63%   22W  13L  LWWWWWLLWWWWLWLWLLWWWWWWWLWLWLLLWLW
+      8. c25           63%   22W  13L  LWWWWWWLWWWLLWLWLLLLLWWWWWWWLWWWLWL
+      9. c31           63%   22W  13L  LWLWWLWWLLWWLLWLLLWWWWLWWWLLWWWWWWW
+     10. c34           63%   22W  13L  LLWLWWLWWWWWWWWLWLLWWWWLLWWLLWWWWLL
+     11. c46           63%   22W  13L  WLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWWL
+     12. c47           63%   22W  13L  WLWLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWWL
+        ... +37 more
+   Not ranked: c39 (warming up 5/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c06 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c07 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c08 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c09 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c10 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c11 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c12 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c13 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c14 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c15 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c16 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c17 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c18 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c19 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c20 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c21 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c22 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c23 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c24 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c25 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c26 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c27 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c28 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] CALL from c29 (leader, 77% on last 35 (27W 8L)) -> executing
+[Best Active] Signal CALL received | stake 16.00 | trade open
+[BEST] ignored CALL from c30 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c31 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c32 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c33 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from shosho (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c34 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c35 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c36 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c37 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c38 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c39 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c40 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c41 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c42 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c43 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c44 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c45 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c46 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c47 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c48 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c49 (copying c29: leader, 77% on last 35 (27W 8L))
+[Child] API error: You have reached the rate limit for proposal_open_contract.
+[BEST] ignored PUT from parent (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c01 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c02 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c03 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c04 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c05 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c06 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c07 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c08 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c09 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c10 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c11 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c12 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c13 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c14 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c15 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c16 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c17 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c18 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c19 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c20 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c21 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c22 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c23 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c24 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c25 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c26 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c27 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c28 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] CALL from c29 (leader, 74% on last 35 (26W 9L)) -> executing
+[Best Active] Signal CALL ignored (trade still open)
+[BEST] ignored CALL from c30 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c31 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c32 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c33 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c34 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from shosho (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from parent (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c01 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c02 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c03 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c04 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c05 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c06 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c07 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c08 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c09 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c10 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c11 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c12 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c13 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c14 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c15 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c16 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c17 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c18 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c19 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c20 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c21 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c22 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c23 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c24 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c25 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c26 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c27 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c28 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] CALL from c29 (leader, 74% on last 35 (26W 9L)) -> executing
+[Best Active] Signal CALL ignored (trade still open)
+[BEST] ignored CALL from c30 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c31 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c32 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c33 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c34 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from shosho (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[Child] contract 23800667319 overdue: querying status
+
+Entry 2211.25 -> Exit 2210.99 | Buy 16.00 | Signal CALL (copied from c29)
+===========================================❗❗❗❗❗ [CLS 5]
+   TRADE RESOLVED | ID: 23800667319    [URSVD 0]
+   Result: LOST  MXLS6 MXWS6
+   Current P&L: -16.00 USD MXPL 113.60
+   Win rate: 29% 2W 5L     [MINPL -53.47]
+   LS 6x5 5x6 4x6 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 117.47 USD 
+   Net P&L: +82.60 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 77% on last 35 (27W 8L))
+   Executed: CALL
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           77%   27W   8L  LWWLWWWWWWWLWWWLLWWWWWWWLWWWWLWWLWW  LEADER  COPYING
+      2. c30           71%   25W  10L  LWLLWWLLWWLWWWWWWWLWWWLLWWWWWWWWLWW
+      3. c31           66%   23W  12L  WLWWLLWWLLWLLLWWWWLWWWLLWWWWWWWWLWW
+      4. c15           63%   22W  13L  WWLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWW
+      5. c16           63%   22W  13L  WWLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWW
+      6. c17           63%   22W  13L  WWLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWW
+      7. c24           63%   22W  13L  WWWLWWWLLWLWLLWWLWWWWWWWLWWWLWLLWLL
+      8. c34           63%   22W  13L  WWLWWWWWWWWLWLLWWWWLLWWLLWWWWLLLWLL
+      9. c43           63%   22W  13L  WLWLLWWLWWWLWLWWWWLWLLLWWLWWLLWWWWW
+     10. c38           60%   21W  14L  WLWLLWWLWWWLWLWWLLLLWWWWWLWWLLWWWLW  SELECTED
+     11. c21           60%   21W  14L  WWWLWWWLLWLWLLLWLWWWWLLWLWWLWLWWLWW
+     12. c46           60%   21W  14L  WLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLL
+        ... +37 more
+   Not ranked: c39 (warming up 7/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c06 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c07 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c08 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c09 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c10 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c11 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c12 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c13 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c14 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c15 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c16 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c17 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c18 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c19 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c20 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c21 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c22 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c23 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c24 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c25 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c26 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c27 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c28 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] CALL from c29 (leader, 77% on last 35 (27W 8L)) -> executing
+[Best Active] Signal CALL received | stake 32.00 | trade open
+[BEST] ignored CALL from c30 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c31 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c32 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c33 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c34 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c35 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c36 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c37 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c38 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c39 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c40 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c41 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c42 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c43 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c44 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c45 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c46 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c47 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c48 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c49 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from shosho (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from parent (copying c29: leader, 77% on last 35 (27W 8L))
+
+Entry 2211.97 -> Exit 2211.68 | Buy 32.00 | Signal CALL (copied from c29)
+===========================================❗❗❗❗❗❗ [CLS 6]
+   TRADE RESOLVED | ID: 23800716659    [URSVD 0]
+   Result: LOST  MXLS6 MXWS6
+   Current P&L: -32.00 USD MXPL 113.60
+   Win rate: 25% 2W 6L     [MINPL -53.47]
+   LS 6x6 5x5 4x6 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 117.47 USD 
+   Net P&L: +50.60 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 77% on last 35 (27W 8L))
+   Executed: CALL
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           77%   27W   8L  LWWLWWWWWWWLWWWLLWWWWWWWLWWWWLWWLWW  LEADER  COPYING
+      2. c30           71%   25W  10L  LWLLWWLLWWLWWWWWWWLWWWLLWWWWWWWWLWW
+      3. c31           66%   23W  12L  WLWWLLWWLLWLLLWWWWLWWWLLWWWWWWWWLWW
+      4. c15           63%   22W  13L  WWLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWW
+      5. c16           63%   22W  13L  WWLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWW
+      6. c17           63%   22W  13L  WWLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWW
+      7. c24           63%   22W  13L  WWWLWWWLLWLWLLWWLWWWWWWWLWWWLWLLWLL
+      8. c34           63%   22W  13L  WWLWWWWWWWWLWLLWWWWLLWWLLWWWWLLLWLL
+      9. c43           63%   22W  13L  WLWLLWWLWWWLWLWWWWLWLLLWWLWWLLWWWWW
+     10. c38           60%   21W  14L  WLWLLWWLWWWLWLWWLLLLWWWWWLWWLLWWWLW  SELECTED
+     11. c46           60%   21W  14L  WLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLL
+     12. c47           60%   21W  14L  WLWLLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLL
+        ... +37 more
+   Not ranked: c39 (warming up 7/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c01 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c02 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c03 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c04 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c05 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c06 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c07 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c08 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c09 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c10 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c11 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c12 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c13 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c14 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c15 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c16 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c17 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c18 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c19 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c20 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c21 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c22 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c23 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c24 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c25 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c26 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c27 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c28 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] CALL from c29 (leader, 77% on last 35 (27W 8L)) -> executing
+[Best Active] Signal CALL received | stake 64.00 | trade open
+[BEST] ignored CALL from c30 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c31 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c32 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c33 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c34 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c35 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c36 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c37 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c38 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c39 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c40 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c41 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c42 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c43 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c44 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c45 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c46 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c47 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from c48 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from c49 (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored CALL from shosho (copying c29: leader, 77% on last 35 (27W 8L))
+[BEST] ignored PUT from parent (copying c29: leader, 77% on last 35 (27W 8L))
+
+Entry 2212.17 -> Exit 2212.08 | Buy 64.00 | Signal CALL (copied from c29)
+===========================================❗❗❗❗❗❗❗ [CLS 7]
+   TRADE RESOLVED | ID: 23800724659    [URSVD 0]
+   Result: LOST  MXLS7 MXWS6
+   Current P&L: -64.00 USD MXPL 113.60
+   Win rate: 22% 2W 7L     [MINPL -53.47]
+   LS 7x1 6x5 5x5 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 141.40 USD 
+   Net P&L: -13.40 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 77% on last 35 (27W 8L))
+   Executed: CALL
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           77%   27W   8L  WWLWWWWWWWLWWWLLWWWWWWWLWWWWLWWLWWL  LEADER  COPYING
+      2. c30           71%   25W  10L  WLLWWLLWWLWWWWWWWLWWWLLWWWWWWWWLWWL
+      3. c24           63%   22W  13L  WWLWWWLLWLWLLWWLWWWWWWWLWWWLWLLWLLW
+      4. c31           63%   22W  13L  LWWLLWWLLWLLLWWWWLWWWLLWWWWWWWWLWWL
+      5. c43           63%   22W  13L  LWLLWWLWWWLWLWWWWLWLLLWWLWWLLWWWWWW
+      6. c11           60%   21W  14L  LWWWWWLWLWLWWWWWLLWLWLWLWWWLWLLWLLW
+      7. c15           60%   21W  14L  WLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWL
+      8. c16           60%   21W  14L  WLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWL
+      9. c17           60%   21W  14L  WLLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWL
+     10. c34           60%   21W  14L  WLWWWWWWWWLWLLWWWWLLWWLLWWWWLLLWLLL
+     11. c47           60%   21W  14L  LWLLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLLW
+     12. c38           57%   20W  15L  LWLLWWLWWWLWLWWLLLLWWWWWLWWLLWWWLWL  SELECTED
+        ... +37 more
+   Not ranked: c39 (warming up 8/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c01 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c02 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c03 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c04 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c05 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c06 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c07 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c08 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c09 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c10 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c11 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c12 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c13 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c14 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c15 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c16 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c17 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c18 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c19 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c20 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c21 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c22 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c23 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c24 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c25 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c26 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c27 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c28 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] CALL from c29 (leader, 74% on last 35 (26W 9L)) -> executing
+[Best Active] Signal CALL received | stake 128.00 | trade open
+[BEST] ignored CALL from c30 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c31 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c32 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c33 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c34 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c35 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c36 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c37 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c38 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c39 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c40 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c41 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c42 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c43 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c44 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c45 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c46 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c47 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored PUT from c48 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from c49 (copying c29: leader, 74% on last 35 (26W 9L))
+[BEST] ignored CALL from shosho (copying c29: leader, 74% on last 35 (26W 9L))
+
+Entry 2211.44 -> Exit 2211.31 | Buy 128.00 | Signal CALL (copied from c29)
+===========================================❗❗❗❗❗❗❗❗ [CLS 8]
+   TRADE RESOLVED | ID: 23800734259    [URSVD 0]
+   Result: LOST  MXLS8 MXWS6
+   Current P&L: -128.00 USD MXPL 113.60
+   Win rate: 20% 2W 8L     [MINPL -141.40]
+   LS 8x1 6x5 5x5 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 397.40 USD 
+   Net P&L: -141.40 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 74% on last 35 (26W 9L))
+   Executed: CALL
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           74%   26W   9L  WLWWWWWWWLWWWLLWWWWWWWLWWWWLWWLWWLL  LEADER  COPYING
+      2. c30           69%   24W  11L  LLWWLLWWLWWWWWWWLWWWLLWWWWWWWWLWWLL
+      3. c31           63%   22W  13L  WWLLWWLLWLLLWWWWLWWWLLWWWWWWWWLWWLL
+      4. c43           63%   22W  13L  LLWWLWWWLWLWWWWLWLLLWWLWWLLWWWWWWWL
+      5. c38           60%   21W  14L  WLLWWLWWWLWLWWLLLLWWWWWLWWLLWWWLWLW  SELECTED
+      6. c11           60%   21W  14L  WWWWLWLWLWWWWWLLWLWLWLWWWLWLLWLLWLW
+      7. c24           60%   21W  14L  LWWWLLWLWLLWWLWWWWWWWLWWWLWLLWLLWWL
+      8. c34           60%   21W  14L  LWWWWWWWWLWLLWWWWLLWWLLWWWWLLLWLLLW
+      9. c46           60%   21W  14L  WLLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLLLW
+     10. c47           60%   21W  14L  WLLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLLWL
+     11. c15           57%   20W  15L  LLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLL
+     12. c16           57%   20W  15L  LLWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLL
+        ... +37 more
+   Not ranked: c39 (warming up 9/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c01 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c02 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c03 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c04 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c05 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c06 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c07 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c08 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c09 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c10 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c11 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c12 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c13 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c14 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c15 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c16 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c17 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c18 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c19 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c20 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c21 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c22 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c23 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c24 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c25 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c26 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c27 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c28 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] PUT from c29 (leader, 71% on last 35 (25W 10L)) -> executing
+[Best Active] Signal PUT received | stake 256.00 | trade open
+[BEST] ignored PUT from c30 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c31 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c32 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c33 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c34 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c35 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c36 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c37 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c38 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c39 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c40 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c41 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c42 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c43 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c44 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c45 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c46 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c47 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c48 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c49 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from shosho (copying c29: leader, 71% on last 35 (25W 10L))
+
+Entry 2211.33 -> Exit 2211.91 | Buy 256.00 | Signal PUT (copied from c29)
+===========================================❗❗❗❗❗❗❗❗❗ [CLS 9]
+   TRADE RESOLVED | ID: 23800742399    [URSVD 0]
+   Result: LOST  MXLS9 MXWS6
+   Current P&L: -256.00 USD MXPL 113.60
+   Win rate: 18% 2W 9L     [MINPL -397.40]
+   LS 9x1 6x5 5x5 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 909.40 USD 
+   Net P&L: -397.40 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 71% on last 35 (25W 10L))
+   Executed: PUT
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           71%   25W  10L  LWWWWWWWLWWWLLWWWWWWWLWWWWLWWLWWLLL  LEADER  COPYING
+      2. c30           69%   24W  11L  LWWLLWWLWWWWWWWLWWWLLWWWWWWWWLWWLLL
+      3. c34           63%   22W  13L  WWWWWWWWLWLLWWWWLLWWLLWWWWLLLWLLLWW
+      4. c43           63%   22W  13L  LLWWLWWWLWLWWWWLWLLLWWLWWLLWWWWWWWL
+      5. c11           60%   21W  14L  WWWWLWLWLWWWWWLLWLWLWLWWWLWLLWLLWLW
+      6. c24           60%   21W  14L  LWWWLLWLWLLWWLWWWWWWWLWWWLWLLWLLWWL
+      7. c31           60%   21W  14L  WLLWWLLWLLLWWWWLWWWLLWWWWWWWWLWWLLL
+      8. c47           60%   21W  14L  LLWWLWWWLWLWWLLWLWWWLWLWWWWWWLLLWLW
+      9. c38           57%   20W  15L  LLWWLWWWLWLWWLLLLWWWWWLWWLLWWWLWLWL  SELECTED
+     10. c08           57%   20W  15L  WWLLWLWLWLWWLLWLLWLWLWLWWWWWLWLWWLW
+     11. c15           57%   20W  15L  LWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLLL
+     12. c16           57%   20W  15L  LWWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLLL
+        ... +37 more
+   Not ranked: c39 (warming up 10/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c01 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c02 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c03 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c04 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c05 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c06 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c07 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c08 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c09 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c10 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c11 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c12 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c13 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c14 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c15 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c16 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c17 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c18 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c19 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c20 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c21 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c22 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c23 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c24 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c25 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c26 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c27 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c28 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] CALL from c29 (leader, 71% on last 35 (25W 10L)) -> executing
+[Best Active] Signal CALL received | stake 512.00 | trade open
+[BEST] ignored PUT from c30 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c31 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c32 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c33 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c34 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c35 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c36 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c37 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c38 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c39 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c40 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c41 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c42 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c43 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c44 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c45 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored PUT from c46 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c47 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c48 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from c49 (copying c29: leader, 71% on last 35 (25W 10L))
+[BEST] ignored CALL from shosho (copying c29: leader, 71% on last 35 (25W 10L))
+
+Entry 2213.08 -> Exit 2212.58 | Buy 512.00 | Signal CALL (copied from c29)
+===========================================❗❗❗❗❗❗❗❗❗❗ [CLS 10]
+   TRADE RESOLVED | ID: 23800747699    [URSVD 0]
+   Result: LOST  MXLS10 MXWS6
+   Current P&L: -512.00 USD MXPL 113.60
+   Win rate: 17% 2W 10L     [MINPL -909.40]
+   LS 10x1 6x5 5x5 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 1933.40 USD 
+   Net P&L: -909.40 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 71% on last 35 (25W 10L))
+   Executed: CALL
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           71%   25W  10L  WWWWWWWLWWWLLWWWWWWWLWWWWLWWLWWLLLL  LEADER  COPYING
+      2. c30           69%   24W  11L  WLLWWLWWWWWWWLWWWLLWWWWWWWWLWWLLLLW
+      3. c43           66%   23W  12L  LWWLWWWLWLWWWWLWLLLWWLWWLLWWWWWWWLW
+      4. c47           63%   22W  13L  LWWLWWWLWLWWLLWLWWWLWLWWWWWWLLLWLWW
+      5. c38           60%   21W  14L  LWWLWWWLWLWWLLLLWWWWWLWWLLWWWLWLWLW  SELECTED
+      6. c15           60%   21W  14L  WWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLLLW
+      7. c17           60%   21W  14L  WWWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLLLW
+      8. c24           60%   21W  14L  WWWLLWLWLLWWLWWWWWWWLWWWLWLLWLLWWLL
+      9. c31           60%   21W  14L  LWWLLWLLLWWWWLWWWLLWWWWWWWWLWWLLLWL
+     10. c34           60%   21W  14L  WWWWWWWLWLLWWWWLLWWLLWWWWLLLWLLLWWL
+     11. c46           60%   21W  14L  WWLWWWLWLWWLLWLWWWLWLWWWWWWLLLLWLLW
+     12. c11           57%   20W  15L  WWLWLWLWWWWWLLWLWLWLWWWLWLLWLLWLWLW
+        ... +37 more
+   Not ranked: c39 (warming up 11/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored CALL from parent (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c01 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c02 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c03 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c04 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c05 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c06 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c07 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c08 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c09 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c10 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c11 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c12 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c13 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c14 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c15 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c16 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c17 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c18 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c19 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c20 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c21 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c22 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c23 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c24 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c25 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c26 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c27 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c28 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] PUT from c29 (leader, 69% on last 35 (24W 11L)) -> executing
+[Best Active] Signal PUT received | stake 1024.00 | trade open
+[BEST] ignored CALL from c30 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c31 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c32 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c33 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c34 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c35 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c36 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c37 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c38 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c39 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c40 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c41 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c42 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c43 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c44 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c45 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored CALL from c46 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c47 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c48 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from c49 (copying c29: leader, 69% on last 35 (24W 11L))
+[BEST] ignored PUT from shosho (copying c29: leader, 69% on last 35 (24W 11L))
+
+Entry 2212.56 -> Exit 2212.82 | Buy 1024.00 | Signal PUT (copied from c29)
+===========================================❗❗❗❗❗❗❗❗❗❗❗ [CLS 11]
+   TRADE RESOLVED | ID: 23800753419    [URSVD 0]
+   Result: LOST  MXLS11 MXWS6
+   Current P&L: -1024.00 USD MXPL 113.60
+   Win rate: 15% 2W 11L     [MINPL -1933.40]
+   LS 11x1 6x5 5x5 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 1934.40 USD 
+   Net P&L: -1933.40 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 69% on last 35 (24W 11L))
+   Executed: PUT
+   Leader now: c29
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c29           69%   24W  11L  WWWWWWLWWWLLWWWWWWWLWWWWLWWLWWLLLLL  LEADER  COPYING
+      2. c30           69%   24W  11L  WLLWWLWWWWWWWLWWWLLWWWWWWWWLWWLLLLW
+      3. c43           66%   23W  12L  WWLWWWLWLWWWWLWLLLWWLWWLLWWWWWWWLWL
+      4. c47           63%   22W  13L  WWLWWWLWLWWLLWLWWWLWLWWWWWWLLLWLWWL
+      5. c38           60%   21W  14L  WWLWWWLWLWWLLLLWWWWWLWWLLWWWLWLWLWL  SELECTED
+      6. c24           60%   21W  14L  WLLWLWLLWWLWWWWWWWLWWWLWLLWLLWWLLWW
+      7. c31           60%   21W  14L  LWWLLWLLLWWWWLWWWLLWWWWWWWWLWWLLLWL
+      8. c34           60%   21W  14L  WWWWWWLWLLWWWWLLWWLLWWWWLLLWLLLWWLW
+      9. c46           60%   21W  14L  WWLWWWLWLWWLLWLWWWLWLWWWWWWLLLLWLLW
+     10. c11           57%   20W  15L  WWLWLWLWWWWWLLWLWLWLWWWLWLLWLLWLWLW
+     11. c15           57%   20W  15L  WWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLLLWL
+     12. c16           57%   20W  15L  WWWLWLWLLWWWWWWWLWLWLLLWLWWLWWLLLWL
+        ... +37 more
+   Not ranked: c39 (warming up 12/35), shosho (best-mode)
+   ------------------------------------------------
+
+[Best Active] Waiting for a signal from the leader, c29...
+[BEST] ignored PUT from parent (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c01 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c02 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c03 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c04 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c05 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c06 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c07 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c08 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c09 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c10 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c11 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c12 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c13 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c14 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c15 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c16 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c17 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c18 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c19 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c20 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c21 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c22 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c23 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c24 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c25 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c26 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c27 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c28 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] CALL from c29 (leader, 66% on last 35 (23W 12L)) -> executing
+[Best Active] Signal CALL received | stake 1.00 | trade open
+[BEST] ignored PUT from c30 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c31 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c32 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c33 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c34 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c35 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c36 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c37 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c38 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c39 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c40 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c41 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c42 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c43 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c44 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c45 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c46 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c47 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from c48 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored PUT from c49 (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] ignored CALL from shosho (copying c29: leader, 66% on last 35 (23W 12L))
+[BEST] SWITCH BLOCKED: still copying c29 (former leader, position 2); leader c30 is 2.9 pts ahead (needs > 10); top 5 spread 8.6 pts
+       ranking: c30 69% (24W 11L) LEADER | c29 66% (23W 12L) COPYING (former leader) | c43 63% (22W 13L) | c24 60% (21W 14L) | c31 60% (21W 14L) | c34 60% (21W 14L) | c46 60% (21W 14L) | c47 60% (21W 14L) | +41 more
+
+Entry 2213.34 -> Exit 2213.28 | Buy 1.00 | Signal CALL (copied from c29)
+===========================================❗❗❗❗❗❗❗❗❗❗❗❗ [CLS 12]
+   TRADE RESOLVED | ID: 23800758759    [URSVD 0]
+   Result: LOST  MXLS12 MXWS6
+   Current P&L: -1.00 USD MXPL 113.60
+   Win rate: 14% 2W 12L     [MINPL -1934.40]
+   LS 12x1 6x5 5x5 | WS 6x1 5x2 4x9
+==========================================
+   Min bankroll: 1936.40 USD 
+   Net P&L: -1934.40 USD     [TGTPL ⏰]
+==========================================
+   ---------------- BEST PERFORMER ----------------
+   Copied from: c29 (leader, 66% on last 35 (23W 12L))
+   Executed: CALL
+   Leader now: c30
+   Copying now: c29 (former leader, pinned)
+   Pin: switch only when the leader is > 10 pts ahead, or the copied node drops below position 10 | blocked now: still copying c29 (former leader, position 2); leader c30 is 2.9 pts ahead (needs > 10); top 5 spread 8.6 pts
+   Minimum win rate to be copied: >= 55% on the last 35 resolved trades
+   Ranking now (last 35; W/L history = last 35, oldest -> newest):
+      1. c30           71%   25W  10L  LWWLWWWWWWWLWWWLLWWWWWWWWLWWLLLLWWW  LEADER
+      2. c29           63%   22W  13L  WWWWLWWWLLWWWWWWWLWWWWLWWLWWLLLLLLL  COPYING (former leader)
+      3. c43           63%   22W  13L  WLWWWLWLWWWWLWLLLWWLWWLLWWWWWWWLWLL
+      4. c24           60%   21W  14L  LLWLWLLWWLWWWWWWWLWWWLWLLWLLWWLLWWW
+      5. c31           60%   21W  14L  WWLLWLLLWWWWLWWWLLWWWWWWWWLWWLLLWLL
+      6. c34           60%   21W  14L  WWWWWLWLLWWWWLLWWLLWWWWLLLWLLLWWLWW
+      7. c46           60%   21W  14L  LWWWLWLWWLLWLWWWLWLWWWWWWLLLLWLLWWW
+      8. c47           60%   21W  14L  WLWWWLWLWWLLWLWWWLWLWWWWWWLLLWLWWLL
+      9. c38           57%   20W  15L  WLWWWLWLWWLLLLWWWWWLWWLLWWWLWLWLWLL  SELECTED
+     10. parent        57%   20W  15L  LWWWLWLWLWWWWLWLWLLLLLWWLLLWWWWLWWW
+     11. c06           57%   20W  15L  WLWLWLLWWLWWWWLWLWLLWWLWLWLLWLWLWWW
+     12. c08           57%   20W  15L  LWLWLWLWWLLWLLWLWLWLWWWWWLWLWWLWLWW
+        ... +37 more
+   Not ranked: c39 (warming up 13/35), shosho (best-mode)
+   ------------------------------------------------

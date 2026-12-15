@@ -275,7 +275,7 @@ CURRENCY = "USD"
 STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1.0
 MIN_STAKE = 1.0
-MAX_STAKE = 1500.0
+MAX_STAKE = 50.0
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE = 1
