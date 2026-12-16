@@ -134,7 +134,7 @@ USE_PROPOSALS = False  # pre-priced proposals: skips server-side pricing on buy
 PRINT_TICKS = True
 PRINT_BIAS_RESULTS = False  # BIAS RESULT / SESSION BIAS lines (one pair per tick now)
 
-BASE_STAKE = 1
+BASE_STAKE = 0.35
 MARTINGALE_MULTIPLIER = 1
 MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 50.0
