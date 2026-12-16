@@ -60,11 +60,20 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   report shows every node's win/loss history so the windows can be checked. Nodes
   that depend on this child, and other best-mode children, can never lead it, so
   the chain cannot loop or stall.
+* LOCK-IN (mode "lock"): like BEST PERFORMER, but the choice is LOCKED. The child
+  picks the current leader (same ranking, same window, same minimum win rate),
+  copies its next N signals (default 5) whatever happens to the ranking in the
+  meantime, and only after the Nth executed trade looks at the ranking again,
+  switches to the (possibly new) leader and locks in the next N trades. Only
+  signals that were really executed count; ignored / skipped ones do not. The
+  lock is released early only if the locked node goes offline / stale / leaves
+  the ladder (or, by default, drops below the minimum win rate: see
+  CHILD_LOCK_BREAK_BELOW_MIN). The pin / switch-margin logic is not used here.
 * REPORTING: one compact report per resolved trade, plus a one-line status such
   as "[Parent Active] Waiting for signal...".
 
 USAGE
-    python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive|best] [--window N|all] [--min-win-rate P]
+    python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive|best|lock] [--window N|all] [--min-win-rate P] [--lock-trades K]
     python child_bot.py --list
     python child_bot.py --help
 
@@ -87,8 +96,16 @@ COMMAND-LINE ARGUMENTS  (all optional)
                                  across ALL running nodes (see BEST PERFORMER); a
                                  source is optional: the node you pick is the SELECTED
                                  node, it is never excluded and wins ties
+                       lock      lock-in: copy the leader for the next K executed
+                                 trades, then re-pick the leader and lock K more
+                                 (see LOCK-IN); uses --window / --min-win-rate too
                      Default: $CHILD_MODE, else asked when you start interactively,
                      else "adaptive".
+    -k, --lock-trades K
+                     Lock mode only: how many trades are copied from the chosen
+                     leader before the leader is re-evaluated. Default:
+                     $CHILD_LOCK_TRADES, else asked when you start lock mode
+                     interactively, else 5.
     -w, --window W   Best mode only: which resolved trades the nodes are compared on:
                      a number N (their last N, default 10) or "all" (all of them).
                      Default: $CHILD_LEADER_WINDOW, else asked when you start
@@ -169,6 +186,11 @@ ENVIRONMENT VARIABLES  (all optional)
                          below this percent is a strong loser and is
                          copied through the adaptive inversion model (default 20;
                          0 turns that off).
+    CHILD_LOCK_TRADES    Lock mode: trades copied per lock (default 5).
+    CHILD_LOCK_BREAK_BELOW_MIN
+                         Lock mode: "1" (default) releases the lock early if the
+                         locked node falls below the minimum win rate; "0" keeps
+                         it for the full K trades regardless.
     CHILD_ACCOUNT_TYPE   Account type passed to auth.get_ws_url (default "demo").
     DERIV_CHILD_WS_URL   Full Deriv WebSocket URL. Overrides get_ws_url, so a
                          child can trade on a different account / token.
@@ -337,8 +359,26 @@ BEST_SHOW_IGNORED = True  # print a line for each signal ignored (from a non-lea
 BEST_HISTORY_MAX = 50  # most W/L letters shown per node in the report
 BEST_WARMUP_S = 6.0  # wait this long for every node to report before the first decision
 BROADCAST_RECENT = 200  # resolved trades every node keeps and sends (max window)
-BEST_MODE = False  # set in main(): True when the mode is "best"
+BEST_MODE = False  # set in main(): True for "best" AND "lock" (lock is a best-mode variant)
 SELECTED_NODE = ""  # best mode: the node picked at start-up; never excluded, wins ties
+
+# [LOCK-IN] mode "lock": pick the leader, copy its next LOCK_TRADES executed signals
+# no matter what the ranking does, then re-pick the leader and lock again.
+LOCKIN_MODE = False  # set in main(): True when the mode is "lock"
+try:
+    LOCK_TRADES = int(os.environ.get("CHILD_LOCK_TRADES", 5))
+except ValueError:
+    sys.exit("CHILD_LOCK_TRADES must be a whole number.")
+LOCK_TRADES_MAX = 1000
+LOCK_BREAK_BELOW_MIN = os.environ.get("CHILD_LOCK_BREAK_BELOW_MIN", "1").strip().lower() not in (
+    "0", "off", "false", "no",
+)
+if not (1 <= LOCK_TRADES <= LOCK_TRADES_MAX):
+    sys.exit(f"CHILD_LOCK_TRADES must be between 1 and {LOCK_TRADES_MAX}.")
+
+
+def lock_desc():
+    return f" | LOCK-IN: {LOCK_TRADES} trade(s) per lock" if LOCKIN_MODE else ""
 
 # [INVERSION] adaptive inversion of the parent's final signal.
 #   virtual win rate = how the parent's ORIGINAL signals would have done:
@@ -835,9 +875,14 @@ class Reporter:
             + (" (strong loser: adaptive inversion)" if board.leader and board.leader_invert else "")
         )
         if board.copied and board.copied != board.leader:
-            print(f"   Copying now: {board.copied} (former leader, pinned)")
+            print(
+                f"   Copying now: {board.copied} "
+                + ("(locked)" if LOCKIN_MODE else "(former leader, pinned)")
+            )
         scope = "all resolved trades" if LEADER_ALL else f"last {LEADER_WINDOW}"
-        if SWITCH_MARGIN > 0:
+        if LOCKIN_MODE:
+            print(f"   Lock-in: {board.lock_text()}")
+        if SWITCH_MARGIN > 0 and not LOCKIN_MODE:
             pin = board.pin_text()
             print(
                 f"   Pin: switch only when the leader is > {SWITCH_MARGIN:g} pts ahead, "
@@ -1039,9 +1084,10 @@ def choose_mode(source):
     print("  [2] adaptive  adaptive inversion of the signals (default)")
     print("  [3] best      copy the best performing node across ALL running nodes")
     print("                (the node chosen above stays in the decision as the SELECTED node)")
+    print("  [4] lock      lock-in: copy the leader for the next K trades, then re-pick the leader")
     while True:
         try:
-            raw = input("Enter 1, 2 or 3 [2]: ").strip().lower()
+            raw = input("Enter 1, 2, 3 or 4 [2]: ").strip().lower()
         except EOFError:
             print("(no input available: using adaptive)")
             return "adaptive"
@@ -1051,7 +1097,30 @@ def choose_mode(source):
             return "copy"
         if raw in ("3", "best", "b"):
             return "best"
-        print(f"  '{raw}' is not a valid choice; enter 1 (copy), 2 (adaptive) or 3 (best).")
+        if raw in ("4", "lock", "l"):
+            return "lock"
+        print(f"  '{raw}' is not a valid choice; enter 1 (copy), 2 (adaptive), 3 (best) or 4 (lock).")
+
+
+def choose_lock_trades():
+    """Ask how many trades are copied per lock (lock mode)."""
+    print("Lock-in: the child copies the chosen leader for this many executed trades,")
+    print("then looks at the ranking again, switches to the leader and locks the same number again.")
+    while True:
+        try:
+            raw = input(f"Enter the number of trades per lock (1-{LOCK_TRADES_MAX}) [{LOCK_TRADES}]: ").strip()
+        except EOFError:
+            print(f"(no input available: {LOCK_TRADES})")
+            return LOCK_TRADES
+        if not raw:
+            return LOCK_TRADES
+        try:
+            n = int(raw)
+            if 1 <= n <= LOCK_TRADES_MAX:
+                return n
+        except ValueError:
+            pass
+        print(f"  '{raw}' is not valid; enter a whole number from 1 to {LOCK_TRADES_MAX}.")
 
 
 # --------------------------------------------------------------------------- #
@@ -1081,6 +1150,11 @@ class LeaderBoard:
         self.previous_leader = None
         self.previous_copied = None
         self.previous_copied_invert = False
+        # lock-in (mode "lock"): the node being copied for the next LOCK_TRADES trades
+        self.lock_node = None
+        self.lock_invert = False
+        self.lock_done = 0  # executed trades of the current lock
+        self.lock_events = []  # messages from the last decide() (lock started / released)
         self.pin_info = None  # set by decide() when a switch was blocked (pinned)
         self.override_info = None  # set by decide() when the pin was overridden
         self.network_last = None  # when any node last resolved a trade (monotonic)
@@ -1191,7 +1265,7 @@ class LeaderBoard:
             or not p["connected"]
             or p["descendant"]
             or p["echo"]
-            or (p["mode"] == "best" and name != SELECTED_NODE)
+            or (p["mode"] in ("best", "lock") and name != SELECTED_NODE)
             or self.stale_for(name) is not None  # deranked until it moves again
         ):
             return False
@@ -1212,6 +1286,33 @@ class LeaderBoard:
     def usable(self, name):
         """The node may be copied right now: ranked AND above the minimum win rate."""
         return self.eligible(name) and self.qualifies(name)
+
+    def copyable(self, name):
+        """May the node be copied right now? Normally: usable(). While a lock is held
+        and CHILD_LOCK_BREAK_BELOW_MIN is off, a locked node only has to stay ranked."""
+        if LOCKIN_MODE and not LOCK_BREAK_BELOW_MIN and name == self.lock_node:
+            return self.eligible(name)
+        return self.usable(name)
+
+    def lock_trade_done(self):
+        """One signal of the locked node was executed. Returns True when that was the
+        last trade of the lock (the lock is released; decide() starts a new one)."""
+        if not LOCKIN_MODE or self.lock_node is None:
+            return False
+        self.lock_done += 1
+        if self.lock_done >= LOCK_TRADES:
+            self.lock_node = None
+            return True
+        return False
+
+    def lock_text(self):
+        if self.lock_node is None:
+            return "no lock (picking a leader)"
+        return (
+            f"locked on {self.lock_node}: {self.lock_done}/{LOCK_TRADES} trades copied, "
+            f"{LOCK_TRADES - self.lock_done} left"
+            + ("" if self.lock_node == self.leader else f" (leader now: {self.leader or 'none'})")
+        )
 
     def ranking(self):
         """Eligible nodes, strongest first: effective win rate, then plain copies
@@ -1269,8 +1370,8 @@ class LeaderBoard:
         to the leader; callers use this to re-rank at once instead of waiting for the
         settle timer, so no signal is executed from a node that is already out."""
         cur = self.copied
-        if cur is None or SWITCH_MARGIN <= 0:
-            return False
+        if cur is None or SWITCH_MARGIN <= 0 or LOCKIN_MODE:
+            return False  # (lock mode has no pin: the lock decides)
         candidates = [r for r in self.ranking() if r["qualifies"]]
         pos = self.position(cur, candidates)
         return pos is not None and pos > PIN_MAX_POS
@@ -1294,6 +1395,19 @@ class LeaderBoard:
         self.previous_copied_invert = self.copied_invert
         self.pin_info = None
         self.override_info = None
+        self.lock_events = []
+        pin_on = SWITCH_MARGIN > 0 and not LOCKIN_MODE
+        # lock-in: is the lock still valid? (it ends early only if the node is gone)
+        locked_row = None
+        if LOCKIN_MODE and self.lock_node is not None:
+            pool = rows if not LOCK_BREAK_BELOW_MIN else [r for r in rows if r["qualifies"]]
+            locked_row = next((r for r in pool if r["name"] == self.lock_node), None)
+            if locked_row is None:
+                self.lock_events.append(
+                    f"Lock on {self.lock_node} released early after {self.lock_done}/{LOCK_TRADES} "
+                    f"trades: it is no longer usable (offline, stale, gone or below the minimum win rate)"
+                )
+                self.lock_node = None
         # SAFETY: only nodes at or above the minimum win rate can lead or be copied;
         # if there is none, nothing is executed until one reaches it
         candidates = [r for r in rows if r["qualifies"]]
@@ -1308,11 +1422,11 @@ class LeaderBoard:
             prev_leader = lambda: next((r for r in tied if r["name"] == self.previous_leader), None)
             # a tie: with pinning the node already copied stays; otherwise the SELECTED
             # node first, then the previous one, then the ranking order
-            order = (keep, sel, prev_leader) if SWITCH_MARGIN > 0 else (sel, keep, prev_leader)
+            order = (keep, sel, prev_leader) if pin_on else (sel, keep, prev_leader)
             leader_row = next((r for r in (f() for f in order) if r), None) or tied[0]
             copy_row = leader_row
             cur = next((r for r in candidates if r["name"] == self.previous_copied), None)
-            if SWITCH_MARGIN > 0 and cur is not None and cur["name"] != leader_row["name"]:
+            if pin_on and cur is not None and cur["name"] != leader_row["name"]:
                 margin = Fraction(str(SWITCH_MARGIN)) / 100
                 gap = leader_row["effective"] - cur["effective"]
                 pos = self.position(cur["name"], candidates)
@@ -1335,6 +1449,17 @@ class LeaderBoard:
                     copy_row = cur
             self.leader, self.leader_invert = leader_row["name"], leader_row["invert"]
             self.copied, self.copied_invert = copy_row["name"], copy_row["invert"]
+        if LOCKIN_MODE:
+            if locked_row is not None:  # lock still running: keep copying the locked node
+                self.copied, self.copied_invert = self.lock_node, self.lock_invert
+            elif self.copied is not None:  # no lock: lock in the current leader
+                self.lock_node, self.lock_invert, self.lock_done = (
+                    self.copied, self.copied_invert, 0,
+                )
+                self.lock_events.append(
+                    f"Locked on {self.copied} for the next {LOCK_TRADES} trade(s) "
+                    f"({self.leader_text(self.copied, self.copied_invert)})"
+                )
         changed = (self.copied, self.copied_invert) != (
             self.previous_copied,
             self.previous_copied_invert,
@@ -1365,6 +1490,9 @@ class LeaderBoard:
     def copy_note(self, name, invert):
         """How the copied node is described: its role, position and win rate."""
         text = self.leader_text(name, invert)
+        if LOCKIN_MODE and name == self.lock_node:
+            role = "leader" if name == self.leader else "locked, no longer the leader"
+            return f"{role}, lock trade {self.lock_done + 1}/{LOCK_TRADES}, {text}"
         if name == self.leader:
             return f"leader, {text}"
         pos = self.position(name)
@@ -1434,7 +1562,7 @@ class LeaderBoard:
                 continue
             if not p["connected"]:
                 why = "offline"
-            elif p["mode"] == "best" and name != SELECTED_NODE:
+            elif p["mode"] in ("best", "lock") and name != SELECTED_NODE:
                 why = "best-mode"
             elif p["descendant"] or p["echo"]:
                 why = "downstream of me"
@@ -1592,6 +1720,13 @@ class BestFollower:
                 f"{LEADER_MIN_TRADES} resolved trades yet ({watched} watched)"
             )
         how = " (strong loser: adaptive inversion)" if self.board.copied_invert else ""
+        if LOCKIN_MODE:
+            return (
+                f"[Lock Active] Waiting for a signal from {leader}{how} "
+                f"({self.board.lock_done}/{LOCK_TRADES} trades copied"
+                + ("" if leader == self.board.leader else f"; leader is {self.board.leader}")
+                + ")..."
+            )
         if leader == self.board.leader:
             return f"[Best Active] Waiting for a signal from the leader, {leader}{how}..."
         return (
@@ -1614,7 +1749,7 @@ class BestFollower:
         if (
             now
             or leader is None
-            or not self.board.usable(leader)
+            or not self.board.copyable(leader)
             or self.board.pin_overridden()  # copied node fell out of the top positions
         ):
             self._cancel_timer()
@@ -1667,6 +1802,8 @@ class BestFollower:
             print(f"[BEST] SWITCH BLOCKED: {board.pin_text()}")
             print(f"       ranking: {board.ranking_text()}")
         self._last_pin = key
+        for event in board.lock_events:
+            print(f"[LOCK] {event}")
         if changed:
             copied, invert = board.copied, board.copied_invert
             # a new context: the strong-loser inversion state is thrown away, so the
@@ -1732,7 +1869,7 @@ class BestFollower:
                     )
                 )
             return
-        if not self.board.usable(leader):  # defensive: the leader fell below the minimum
+        if not self.board.copyable(leader):  # defensive: the leader fell below the minimum
             self._cancel_timer()
             self._rank()
             if BEST_SHOW_IGNORED:
@@ -1759,7 +1896,17 @@ class BestFollower:
         ev["_leader_note"] = note
         if invert:
             ev["_adaptive"] = True  # run this signal through the inversion engine
-        await self.c.on_signal(ev)
+        executed = await self.c.on_signal(ev)
+        if executed and LOCKIN_MODE:
+            # only signals that were really executed count towards the lock
+            if self.board.lock_trade_done():
+                print(
+                    f"[LOCK] {LOCK_TRADES}/{LOCK_TRADES} trades copied from {leader}: lock complete, "
+                    f"re-checking the leader"
+                )
+                self.refresh(now=True)  # pick the leader again and lock the next N trades
+            else:
+                print(f"[LOCK] {self.board.lock_text()}")
 
 
 class FeedServer:
@@ -1938,7 +2085,7 @@ class Child:
 
     def tag(self):
         if self.best is not None:
-            return "Best"
+            return "Lock" if LOCKIN_MODE else "Best"
         return "Parent" if self.source == "parent" else self.source
 
     def live_metrics(self):
@@ -1947,7 +2094,9 @@ class Child:
         return {
             "name": self.name,
             "step": self.step,
-            "mode": "best" if BEST_MODE else ("adaptive" if INVERSION_ENABLED else "copy"),
+            "mode": ("lock" if LOCKIN_MODE else "best")
+            if BEST_MODE
+            else ("adaptive" if INVERSION_ENABLED else "copy"),
             "recent": [[1 if won else 0, round(profit, 2)] for won, profit in self.recent],
             "wins": self.wins,
             "losses": self.losses,
@@ -2139,6 +2288,7 @@ class Child:
             + (f" -> INVERTED to {signal}" if inverted else "")
             + f" | stake {stake:.2f} | trade open"
         )
+        return True  # the order was sent (lock mode counts it)
 
     # --------------------------------------------------------- deriv events
     async def on_buy(self, data):
@@ -2428,10 +2578,10 @@ class Child:
             f"ACCOUNT={CHILD_ACCOUNT_TYPE}"
         )
         print(
-            f"SIGNALS=BEST PERFORMER | copies the exact signals of the node with the best "
+            f"SIGNALS={'LOCK-IN' if LOCKIN_MODE else 'BEST PERFORMER'} | copies the exact signals of the node with the best "
             f"win rate on its {window_desc()} (min {LEADER_MIN_TRADES}) | "
             f"MIN WIN RATE={'off' if MIN_WIN_RATE <= 0 else f'{MIN_WIN_RATE:g}%'} | "
-            f"re-reads the ladder every {BEST_REFRESH_S:g}s"
+            f"re-reads the ladder every {BEST_REFRESH_S:g}s{lock_desc()}"
             if BEST_MODE
             else f"SIGNALS=COPY | executes the exact signals from '{self.source}' (no inversion)"
             if not INVERSION_ENABLED
@@ -2468,7 +2618,7 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message):
         sys.exit(
             f"Invalid arguments: {message}\n"
-            "Usage: python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive|best] [--window N|all] [--min-win-rate P]"
+            "Usage: python child_bot.py [NAME] [TP] [--source SOURCE] [--mode copy|adaptive|best|lock] [--window N|all] [--min-win-rate P] [--lock-trades K]"
             "  |  --list  |  --help"
         )
 
@@ -2478,9 +2628,10 @@ def parse_args(argv):
     p.add_argument("name", nargs="?")
     p.add_argument("tp", nargs="?")
     p.add_argument("-s", "--source")
-    p.add_argument("-m", "--mode", choices=("copy", "adaptive", "best"))
+    p.add_argument("-m", "--mode", choices=("copy", "adaptive", "best", "lock"))
     p.add_argument("-w", "--window")
     p.add_argument("-r", "--min-win-rate", dest="min_win_rate")
+    p.add_argument("-k", "--lock-trades", dest="lock_trades")
     p.add_argument("-l", "--list", action="store_true")
     p.add_argument("-h", "--help", action="store_true")
     return p.parse_intermixed_args(argv)  # NAME / TP / options may come in any order
@@ -2488,7 +2639,7 @@ def parse_args(argv):
 
 async def amain(args):
     global TARGET_PL, INVERSION_ENABLED, BEST_MODE, LEADER_ALL, LEADER_WINDOW, LEADER_MIN_TRADES
-    global MIN_WIN_RATE, SELECTED_NODE
+    global MIN_WIN_RATE, SELECTED_NODE, LOCKIN_MODE, LOCK_TRADES
     try:
         nodes = await fetch_nodes()
     except Exception as error:
@@ -2525,14 +2676,14 @@ async def amain(args):
     # how to handle the signals: copy them exactly, adaptive inversion, or follow
     # the best performer across ALL running nodes
     mode = (args.mode or os.environ.get("CHILD_MODE") or "").strip().lower()
-    if mode and mode not in ("copy", "adaptive", "best"):
-        sys.exit(f"Invalid mode '{mode}': use 'copy', 'adaptive' or 'best'.")
+    if mode and mode not in ("copy", "adaptive", "best", "lock"):
+        sys.exit(f"Invalid mode '{mode}': use 'copy', 'adaptive', 'best' or 'lock'.")
     if not mode and os.environ.get("CHILD_INVERSION") is not None:
         mode = "adaptive" if INVERSION_ENABLED else "copy"  # older on/off switch
 
     source = args.source or os.environ.get("CHILD_SOURCE") or ""
     step = None
-    if mode == "best":  # follows everything; a given source is the SELECTED node
+    if mode in ("best", "lock"):  # follows everything; a given source is the SELECTED node
         if source and source not in taken:
             print_ladder(nodes)
             sys.exit(f"'{source}' is not an active node.")
@@ -2553,15 +2704,16 @@ async def amain(args):
                 mode = await asyncio.to_thread(choose_mode, source)
             else:
                 mode = "adaptive"
-            if mode == "best":
+            if mode in ("best", "lock"):
                 SELECTED_NODE = source  # the pick stays in the decision as the SELECTED node
                 source = "*"
                 step = None
     INVERSION_ENABLED = mode == "adaptive"
-    BEST_MODE = mode == "best"
+    BEST_MODE = mode in ("best", "lock")  # lock-in is a best-mode variant
+    LOCKIN_MODE = mode == "lock"
 
-    # best mode: which resolved trades the nodes are compared on
-    if mode == "best":
+    # best / lock mode: which resolved trades the nodes are compared on
+    if mode in ("best", "lock"):
         window_given = args.window is not None or os.environ.get("CHILD_LEADER_WINDOW") is not None
         if args.window is not None:  # the command line wins over $CHILD_LEADER_WINDOW
             raw = args.window.strip().lower()
@@ -2594,6 +2746,19 @@ async def amain(args):
         elif not rate_given and (sys.stdin.isatty() or asked_source):
             MIN_WIN_RATE = await asyncio.to_thread(choose_min_win_rate)
 
+    # lock mode: how many trades are copied per lock
+    if mode == "lock":
+        lock_given = args.lock_trades is not None or os.environ.get("CHILD_LOCK_TRADES") is not None
+        if args.lock_trades is not None:  # the command line wins over $CHILD_LOCK_TRADES
+            try:
+                LOCK_TRADES = int(args.lock_trades)
+            except ValueError:
+                sys.exit("Invalid --lock-trades (a whole number).")
+        elif not lock_given and (sys.stdin.isatty() or asked_source):
+            LOCK_TRADES = await asyncio.to_thread(choose_lock_trades)
+        if not (1 <= LOCK_TRADES <= LOCK_TRADES_MAX):
+            sys.exit(f"Invalid lock size: use a whole number from 1 to {LOCK_TRADES_MAX}.")
+
     # take profit: asked for when starting interactively (no hardcoded default)
     if not tp_given:
         if sys.stdin.isatty() or asked_source:
@@ -2601,7 +2766,7 @@ async def amain(args):
         else:
             TARGET_PL = None
 
-    if mode == "best":
+    if mode in ("best", "lock"):
         if SELECTED_NODE:
             print(
                 f"Selected node: '{SELECTED_NODE}' (always part of the decision; wins ties; "
@@ -2610,7 +2775,11 @@ async def amain(args):
         print(
             f"Following the best performer across ALL running nodes (highest win rate on "
             f"their {window_desc()}), only while that win rate is {min_rate_text()}. "
-            f"Mode: BEST PERFORMER.\n"
+            + (
+                f"Mode: LOCK-IN (copies {LOCK_TRADES} trade(s) from the chosen leader, then re-picks).\n"
+                if LOCKIN_MODE
+                else "Mode: BEST PERFORMER.\n"
+            )
         )
     else:
         print(
