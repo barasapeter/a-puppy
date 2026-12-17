@@ -45,6 +45,11 @@ Commands (type in this console while it runs, then Enter)
     stop c05 c09 c12    stop several       (also: stop c05,c09)
     stop all            stop every node (the launcher exits)
     list                show which nodes are running
+    show c03 c07        console shows only those nodes from now on (show all / show none;
+                        "show" alone says what is shown). Nothing is lost: logs keep everything.
+    tail c03 [N]        print the last N lines (default 40) of c03's output
+    view c03 [c07 ...]  open a NEW WINDOW that follows c03's output live, like the
+                        original one-window-per-node (Windows; elsewhere prints a tail -f line)
     help                show this list
     quit                stop everything and exit (same as Ctrl+C)
 A stopped node cannot be restarted from here; start it again by hand with
@@ -58,6 +63,7 @@ import importlib.util
 import math
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -158,7 +164,12 @@ class Router:
                 self.partial[name] = rest
                 if lines:
                     tag = f"[{name}]".ljust(self.width + 2)
-                    REAL_OUT.write("".join(f"{tag} {line}\n" for line in lines))
+                    out = "".join(f"{tag} {line}\n" for line in lines)
+                    try:
+                        REAL_OUT.write(out)
+                    except UnicodeEncodeError:  # a console that cannot show emoji
+                        enc = getattr(REAL_OUT, "encoding", None) or "ascii"
+                        REAL_OUT.write(out.encode(enc, "replace").decode(enc))
                     REAL_OUT.flush()
         except Exception:
             pass
@@ -355,15 +366,72 @@ async def amain(a, plan, creds, master_mod, child_mod):
             gone = [n for n in order if n in tasks and tasks[n].done()]
             if gone:
                 say(f"  stopped: {' '.join(gone)}")
+        elif cmd == "show":
+            router = getattr(a, "router", None)
+            if router is None:
+                say("  console filter not available")
+            elif not args:
+                say("  console shows: " + ("all nodes" if router.show is None else
+                                           (" ".join(sorted(router.show)) or "no nodes")))
+            elif args[0].lower() == "all":
+                router.show = None
+                say("  console shows all nodes")
+            elif args[0].lower() == "none":
+                router.show = set()
+                say("  console shows no nodes (logs keep everything; use: view <name>)")
+            else:
+                unknown = [n for n in args if n not in order]
+                if unknown:
+                    say(f"  unknown node(s): {' '.join(unknown)} (see: list)")
+                else:
+                    router.show = set(args)
+                    say("  console shows only: " + " ".join(args))
+        elif cmd == "tail":
+            router = getattr(a, "router", None)
+            if not args or args[0] not in order:
+                say("  usage: tail <name> [lines]   (see: list)")
+            else:
+                try:
+                    count = int(args[1]) if len(args) > 1 else 40
+                except ValueError:
+                    count = 40
+                path = a.logs_dir / f"{args[0]}.log"
+                try:
+                    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()[-count:]
+                except OSError:
+                    lines = []
+                say(f"--- last {len(lines)} lines of {args[0]} ---")
+                for ln in lines:
+                    say(f"[{args[0]}] {ln}")
+                say("--- end ---")
+        elif cmd == "view":
+            targets = [n for n in args if n in order]
+            bad = [n for n in args if n not in order]
+            if not args or bad:
+                say("  usage: view <name> [name ...]   (see: list)" + (f"  unknown: {' '.join(bad)}" if bad else ""))
+            elif len(targets) > 8:
+                say("  that would open more than 8 windows; name fewer nodes")
+            else:
+                for n in targets:
+                    path = a.logs_dir / f"{n}.log"
+                    if os.name == "nt":
+                        subprocess.Popen(
+                            ["powershell", "-NoExit", "-Command",
+                             f"$Host.UI.RawUI.WindowTitle='{n}'; Get-Content -Wait -Tail 60 -Encoding UTF8 '{path}'"],
+                            creationflags=subprocess.CREATE_NEW_CONSOLE,
+                        )
+                        say(f"  opened a window following {n}")
+                    else:
+                        say(f"  in another terminal: tail -f {path}")
         elif cmd in ("quit", "exit"):
             return True
         elif cmd in ("help", "?"):
-            say("  stop <name> [name ...] | stop all | list | quit")
+            say("  stop <name>.. | stop all | list | show <name>../all/none | tail <name> [N] | view <name>.. | quit")
         else:
             say(f"  unknown command '{line}' (try: help)")
         return False
 
-    say("Commands: stop <name> | stop all | list | help | quit")
+    say("Commands: stop <name> | stop all | list | show <name>/all/none | tail <name> | view <name> | help | quit")
 
     # keep running; handle commands; print a status table now and then
     last = time.monotonic()
@@ -403,7 +471,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=30.0, help="seconds for a child to join the ladder")
     ap.add_argument("--parent-timeout", type=float, default=60.0)
     ap.add_argument("--status", type=float, default=0.0, help="status table every S seconds (0 = off)")
-    ap.add_argument("--show", default="all", help='nodes shown on the console: "all", "none" or c01,c02,...')
+    ap.add_argument("--show", default="all", help='nodes shown on the console: "all" (default), "none" or c01,c02,...')
     ap.add_argument("--skip-parent", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
@@ -445,6 +513,8 @@ def main():
     }
     router = Router(a.logs_dir, show)
     router.width = max(len(n) for n, _, _ in plan)
+    a.router = router
+    say("Console shows the output of: " + ("ALL nodes" if show is None else (" ".join(sorted(show)) or "no nodes")))
     child_mod = load_module(child, child.stem)
     master_mod = load_module(master, master.stem)
     wrap_get_ws_url(child_mod)
