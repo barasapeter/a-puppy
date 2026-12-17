@@ -297,7 +297,7 @@ MAX_STAKE = 50.0
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE = 0.35
-MARTINGALE_MULTIPLIER = 2
+MARTINGALE_MULTIPLIER = 1
 MAX_MARTINGALE_STEPS = 10
 RECOVERY_ENABLED = True
 
@@ -308,7 +308,7 @@ BUSY_TIMEOUT_S = 30.0  # unresolved contract: query its status, then give up
 # [PURCHASE FAILURES] this many purchases in a row that fail (API error on the buy,
 # order could not be sent, no answer, no contract id) wipe the child's whole trade
 # history and restart it from scratch. A successful purchase resets the count.
-BUY_FAIL_LIMIT = 2
+BUY_FAIL_LIMIT = 5
 
 # [BEST] mode "best": follow the best performer across ALL running nodes. Every
 # node broadcasts its live results; the child ranks the nodes by win rate over
@@ -335,7 +335,7 @@ try:
     # [PIN] a pinned former leader is only kept while it is still within the top
     # PIN_MAX_POS positions; below that the pin is overridden and the child moves
     # to the real leader at once.
-    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 3))
+    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 7))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
     STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 60))
