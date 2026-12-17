@@ -1,66 +1,83 @@
 #!/usr/bin/env python3
 """
-launch_nodes.py - start the parent and a whole chain of children in one go.
+launch_nodes_fast.py - run the parent and a whole chain of children INSIDE ONE
+PROCESS (one asyncio event loop, one task per node). No extra windows, no extra
+Python processes, no waiting for a process to boot between nodes.
 
-What it automates (the manual procedure):
-  1. start the parent:                      python polaris_master.py
-  2. start child 1 subscribed to 'parent', child 2 subscribed to child 1, ...
-     every child in adaptive mode, no take profit, each one subscribing to the
-     LATEST node that is running (the chain parent -> c01 -> c02 -> ...)
-  3. switch the API credentials every 5 nodes (PAT_TOKEN + APP_ID) so no single
-     credential set serves more than 5 nodes (Deriv rate limiting)
+Same chain as launch_nodes.py:  parent -> c01 -> c02 -> c03 -> ...
+Every child subscribes to the node started just before it.
 
-The credential sets are read straight from your .env, in file order, so the
-format you already use works as it is: every PAT_TOKEN= line followed by its
-APP_ID= line is one set, commented ('# PAT_TOKEN=...') or not. Nothing in .env
-is modified. Each node gets its own set through the PAT_TOKEN / APP_ID
-environment variables of ITS process only.
+How it works
+  * polaris_master.py and polaris_child_beta_a.py are imported as modules and not
+    modified. The parent is Bot().run() and every child is Child(name, source).run(),
+    each as its own asyncio task.
+  * Credentials: every PAT_TOKEN= line followed by an APP_ID= line in .env is one
+    set (commented or not), in file order; a set serves --per-key nodes. Each node
+    task carries its set in a context variable, and auth.get_ws_url is wrapped so
+    that, while it runs, PAT_TOKEN / APP_ID in the environment are that node's set
+    (under a lock, restored afterwards). Nothing in .env is changed.
+  * Output: the reports are exactly the originals. Every line a node prints is
+    shown on the console with the node's name in front ("[c03] ...") and also saved
+    unchanged in logs/<name>.log. --show picks which nodes appear on the console.
 
-Usage:
-    python launch_nodes.py                       parent + 19 children = 20 nodes
-    python launch_nodes.py --total 12            12 nodes in all (parent included)
-    python launch_nodes.py --dry-run             show the plan, start nothing
-    python launch_nodes.py --skip-parent         the parent is already running
-    python launch_nodes.py --logs                no new windows: one log file per node
-                                                 (logs/<name>.log); Ctrl+C stops them all
-    python launch_nodes.py --mode copy           another mode for the children
+Limits
+  * One mode for all children: copy or adaptive. (best / lock need per-node
+    settings that the child file keeps as process-wide globals, so run those as
+    separate processes with the child script itself.)
+  * If the parent's account is blown / the parent stops, only the parent task ends.
+  * This assumes auth.get_ws_url reads PAT_TOKEN / APP_ID from the environment each
+    time it is called. If every node ends up on the same account, send me auth.py.
 
-Options:
-    --total N          nodes to run, parent included (default 20)
-    --per-key N        nodes served by one credential set (default 5)
-    --env FILE         file holding the credential sets (default .env)
-    --python EXE       python to run the bots with (default: the one running this)
-    --master FILE      parent script (default polaris_master.py)
-    --child FILE       child script (default polaris_child_beta_a.py)
-    --master-args S    extra arguments for the parent, as one quoted string
-    --child-args S     extra arguments for every child, as one quoted string
-    --prefix P         child names are P01, P02, ... (default c)
-    --mode M           copy | adaptive | best for the children (default adaptive)
-    --tp V             take profit for the children, a number or none (default none)
-    --delay S          seconds to wait after each node is up (default 5)
-    --timeout S        seconds to wait for a child to appear on the ladder (default 90)
-    --parent-timeout S seconds to wait for the parent (default 180)
-    --skip-parent      do not start the parent (it must already be running)
-    --logs             run the nodes in the background with log files, not new windows
-    --dry-run          print the plan only
+Usage
+    python launch_nodes_fast.py                  parent + 19 children = 20 nodes
+    python launch_nodes_fast.py --total 85       85 nodes
+    python launch_nodes_fast.py --dry-run        show the plan, start nothing
+    python launch_nodes_fast.py --skip-parent    the parent is already running
+    python launch_nodes_fast.py --mode copy      another mode for the children
+    python launch_nodes_fast.py --delay 2        seconds between nodes (default 1)
+    python launch_nodes_fast.py --show c03,c07   console shows only those nodes (default: all;
+                                                 "none" = logs only). Logs always have everything.
+    python launch_nodes_fast.py --status 30      extra status table every 30 s (default off)
+Ctrl+C stops everything.
+
+Commands (type in this console while it runs, then Enter)
+    stop c05            stop one node (c05 finishes cleanly and leaves the ladder)
+    stop c05 c09 c12    stop several       (also: stop c05,c09)
+    stop all            stop every node (the launcher exits)
+    list                show which nodes are running
+    help                show this list
+    quit                stop everything and exit (same as Ctrl+C)
+A stopped node cannot be restarted from here; start it again by hand with
+polaris_child_beta_a.py. Children further down the chain from a stopped node keep
+running but receive no signals until their source is back on the ladder.
 """
 import argparse
+import asyncio
+import contextvars
+import importlib.util
 import math
 import os
 import re
-import shlex
-import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # so the bots can `from auth import get_ws_url`
 PARENT_NAME = "parent"
-IS_WINDOWS = os.name == "nt"
 
 PAT_RE = re.compile(r"""^\s*#*\s*PAT_TOKEN\s*=\s*['"]?([^\s'"#]+)""")
 APP_RE = re.compile(r"""^\s*#*\s*APP_ID\s*=\s*['"]?([^\s'"#]+)""")
-LADDER_RE = re.compile(r"^\s*\[\d+\]\s+(\S+)\s+step\s+\d+", re.M)
+
+REAL_OUT = sys.stdout
+_node = contextvars.ContextVar("node", default=None)  # which node is printing
+_cred = contextvars.ContextVar("cred", default=None)  # (PAT_TOKEN, APP_ID) of the node
+_env_lock = threading.Lock()
+
+
+def say(*args):
+    print(*args, file=REAL_OUT, flush=True)
 
 
 # --------------------------------------------------------------- credentials
@@ -89,75 +106,10 @@ def mask(value):
     return value[:8] + "..." if len(value) > 12 else "***"
 
 
-# ------------------------------------------------------------------- helpers
-def base_env():
-    env = os.environ.copy()
-    env["PYTHONUNBUFFERED"] = "1"  # live logs
-    return env
-
-
-def list_nodes(py, child):
-    """Names currently on the ladder (via the child's own --list), or None if the parent is not reachable."""
-    try:
-        r = subprocess.run(
-            [py, str(child), "--list"],
-            capture_output=True, text=True, timeout=45, env=base_env(), cwd=HERE,
-        )
-    except (subprocess.TimeoutExpired, OSError):
-        return None
-    if r.returncode != 0:
-        return None
-    return set(LADDER_RE.findall(r.stdout))
-
-
-def tail(path, lines=12):
-    try:
-        return "\n".join(Path(path).read_text(encoding="utf-8", errors="replace").splitlines()[-lines:])
-    except OSError:
-        return ""
-
-
-def spawn(name, argv, env, use_logs, logs_dir):
-    if use_logs:
-        logs_dir.mkdir(exist_ok=True)
-        log_path = logs_dir / f"{name}.log"
-        log = open(log_path, "w", encoding="utf-8")
-        proc = subprocess.Popen(
-            argv, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=HERE
-        )
-        proc.log_path = log_path
-        return proc
-    # one console window per node (Windows); the window stays open if the bot stops
-    command = f"title {name} && {subprocess.list2cmdline(argv)}"
-    proc = subprocess.Popen(
-        f'cmd /s /k "{command}"', env=env, cwd=HERE, creationflags=subprocess.CREATE_NEW_CONSOLE
-    )
-    proc.log_path = None
-    return proc
-
-
-def wait_for(name, py, child, proc, timeout):
-    """Wait until `name` shows up on the ladder."""
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        if proc.poll() is not None and proc.log_path is not None:
-            sys.exit(
-                f"\n'{name}' stopped before it appeared on the ladder (exit code {proc.returncode}).\n"
-                f"Last lines of {proc.log_path}:\n{tail(proc.log_path)}"
-            )
-        names = list_nodes(py, child)
-        if names is not None and name in names:
-            return
-        time.sleep(2)
-    hint = f" See {proc.log_path}." if proc.log_path else " Check its window."
-    sys.exit(f"\nTimed out after {timeout:.0f}s waiting for '{name}' to appear on the ladder.{hint}")
-
-
 def preflight_auth():
-    """auth.py must let the PAT_TOKEN / APP_ID of the process win over the .env file."""
     auth = HERE / "auth.py"
     if not auth.exists():
-        print("  note: auth.py not found next to this script; could not check how credentials are read.")
+        say("  note: auth.py not found next to this script; could not check how credentials are read.")
         return
     text = auth.read_text(encoding="utf-8", errors="replace")
     if re.search(r"override\s*=\s*True", text):
@@ -167,39 +119,299 @@ def preflight_auth():
             "Change it to load_dotenv() (or override=False) and run again."
         )
     if "PAT_TOKEN" not in text or "APP_ID" not in text:
-        print(
+        say(
             "  note: auth.py does not mention PAT_TOKEN / APP_ID, so it may read the credentials another way.\n"
             "        If every node ends up with the same credentials, send me auth.py."
         )
 
 
-# ---------------------------------------------------------------------- main
+# ------------------------------------------------------------ output routing
+class Router:
+    """Replaces sys.stdout / sys.stderr. Every line a node prints is
+      * written unchanged to logs/<name>.log, and
+      * shown on the console exactly as the node printed it, with the node's name
+        in front ("[c03] ..."), so you can see which node a report belongs to.
+    `show` is None (all nodes) or a set of node names for the console."""
+
+    def __init__(self, logs_dir, show=None):
+        self.logs_dir = logs_dir
+        self.show = show
+        self.files = {}
+        self.partial = {}  # node -> text of an unfinished line
+        self.width = 8
+        logs_dir.mkdir(exist_ok=True)
+
+    def _file(self, name):
+        f = self.files.get(name)
+        if f is None:
+            f = open(self.logs_dir / f"{name}.log", "w", encoding="utf-8", buffering=1)
+            self.files[name] = f
+        return f
+
+    def write(self, text):
+        name = _node.get() or "_other"
+        try:
+            self._file(name).write(text)
+            if self.show is None or name in self.show:
+                buf = self.partial.get(name, "") + text
+                *lines, rest = buf.split("\n")
+                self.partial[name] = rest
+                if lines:
+                    tag = f"[{name}]".ljust(self.width + 2)
+                    REAL_OUT.write("".join(f"{tag} {line}\n" for line in lines))
+                    REAL_OUT.flush()
+        except Exception:
+            pass
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def reconfigure(self, **_):
+        pass
+
+    def isatty(self):
+        return False
+
+    def close_all(self):
+        for f in self.files.values():
+            try:
+                f.close()
+            except Exception:
+                pass
+
+
+# -------------------------------------------------------------- module setup
+def load_module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def wrap_get_ws_url(mod):
+    """Make mod.get_ws_url use the credentials of the node that calls it."""
+    original = mod.get_ws_url
+
+    def wrapper(*args, **kwargs):
+        cred = _cred.get()
+        if cred is None:
+            return original(*args, **kwargs)
+        with _env_lock:
+            old = (os.environ.get("PAT_TOKEN"), os.environ.get("APP_ID"))
+            os.environ["PAT_TOKEN"], os.environ["APP_ID"] = cred
+            try:
+                return original(*args, **kwargs)
+            finally:
+                for key, value in zip(("PAT_TOKEN", "APP_ID"), old):
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+
+    mod.get_ws_url = wrapper
+
+
+def spawn(name, cred, coro):
+    """Create the node's task with the node's name / credentials in its context."""
+    t1, t2 = _node.set(name), _cred.set(cred)
+    try:
+        return asyncio.create_task(coro, name=name)
+    finally:
+        _node.reset(t1)
+        _cred.reset(t2)
+
+
+# ---------------------------------------------------------------------- run
+async def run_parent(bot):
+    try:
+        await bot.run()
+    except SystemExit:
+        print("[launcher] the parent stopped itself (target / account); children keep running")
+
+
+async def wait_parent(child_mod, task, timeout):
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            await child_mod.fetch_nodes(timeout=2)
+            return
+        except Exception:
+            pass
+        if task is not None and task.done():
+            sys.exit("The parent task stopped before its ladder came up; see logs/parent.log")
+        if time.monotonic() > deadline:
+            sys.exit(f"Timed out after {timeout:.0f}s waiting for the parent's ladder.")
+        await asyncio.sleep(0.3)
+
+
+def status_line(name, step, wins, losses, net):
+    total = wins + losses
+    rate = f"{wins / total * 100:3.0f}%" if total else " n/a"
+    return f"  {name:<8} step {step if step is not None else '-':>3}  {wins:>3}W {losses:>3}L {rate}  net {net:+8.2f}"
+
+
+async def amain(a, plan, creds, master_mod, child_mod):
+    tasks, children = {}, {}
+    bot = None
+
+    # one mode for every child (module-wide settings of the child file)
+    child_mod.INVERSION_ENABLED = a.mode == "adaptive"
+    child_mod.BEST_MODE = False
+    child_mod.LOCKIN_MODE = False
+    child_mod.TARGET_PL = child_mod.parse_tp(a.tp)
+
+    if a.skip_parent:
+        try:
+            nodes = await child_mod.fetch_nodes(timeout=5)
+        except Exception:
+            sys.exit("--skip-parent was given but no running parent was found.")
+        if PARENT_NAME not in {n["name"] for n in nodes}:
+            sys.exit("--skip-parent was given but no running parent was found.")
+        say("  parent: already running")
+    else:
+        bot = master_mod.Bot()
+        tasks[PARENT_NAME] = spawn(PARENT_NAME, creds[0], run_parent(bot))
+        say("  starting parent ...")
+        await wait_parent(child_mod, tasks[PARENT_NAME], a.parent_timeout)
+        say("  parent up")
+
+    started = time.monotonic()
+    for name, source, k in plan[1:]:
+        child = child_mod.Child(name, source)
+        children[name] = child
+        tasks[name] = spawn(name, creds[k], child.run())
+        deadline = time.monotonic() + a.timeout
+        while child.step is None:
+            if tasks[name].done():
+                sys.exit(f"'{name}' stopped before it joined the ladder; see logs/{name}.log")
+            if time.monotonic() > deadline:
+                sys.exit(f"Timed out after {a.timeout:.0f}s waiting for '{name}' to join the ladder.")
+            await asyncio.sleep(0.05)
+        say(f"  {name} up (step {child.step}, set {k + 1})")
+        if a.delay > 0:
+            await asyncio.sleep(a.delay)
+
+    say(f"\nAll {len(plan)} nodes are up in {time.monotonic() - started:.0f}s: "
+        f"{plan[0][0]} -> ... -> {plan[-1][0]}")
+    say(f"Reports below are prefixed with the node name; logs: {a.logs_dir}{os.sep}<name>.log   |   Ctrl+C stops all nodes.")
+
+    # ---- commands typed in the console ------------------------------------
+    commands = asyncio.Queue()
+    loop = asyncio.get_running_loop()
+
+    def read_stdin():
+        try:
+            for line in sys.__stdin__:
+                loop.call_soon_threadsafe(commands.put_nowait, line.strip())
+        except Exception:
+            pass
+
+    threading.Thread(target=read_stdin, daemon=True).start()
+    order = [n for n, _, _ in plan]
+
+    def running():
+        return [n for n in order if n in tasks and not tasks[n].done()]
+
+    async def stop_node(name):
+        task = tasks.get(name)
+        if task is None:
+            say(f"  '{name}' is not one of the nodes (see: list)")
+            return
+        if task.done():
+            say(f"  {name}: already stopped")
+            return
+        below = [n for n in order[order.index(name) + 1:] if n in tasks and not tasks[n].done()]
+        child = children.get(name)
+        if child is not None and getattr(child, "stop", None) is not None:
+            child.stop.set()  # the child's own clean shutdown (same path as a reached take profit)
+        else:
+            task.cancel()
+        done, _ = await asyncio.wait({task}, timeout=10)
+        if not done:
+            task.cancel()
+            await asyncio.wait({task}, timeout=5)
+        say(f"  {name}: stopped" + (f" ({len(below)} node(s) further down the chain now have no source: "
+                                    f"{below[0]}{'...' if len(below) > 1 else ''})" if below else ""))
+
+    async def handle(line):
+        words = line.replace(",", " ").split()
+        if not words:
+            return False
+        cmd, args = words[0].lower(), words[1:]
+        if cmd == "stop":
+            if not args:
+                say("  usage: stop <name> [name ...]   or   stop all")
+            elif args[0].lower() == "all":
+                for n in reversed(running()):
+                    await stop_node(n)
+            else:
+                for n in args:
+                    await stop_node(n)
+        elif cmd == "list":
+            alive = running()
+            say(f"  {len(alive)} running: " + (" ".join(alive) if alive else "none"))
+            gone = [n for n in order if n in tasks and tasks[n].done()]
+            if gone:
+                say(f"  stopped: {' '.join(gone)}")
+        elif cmd in ("quit", "exit"):
+            return True
+        elif cmd in ("help", "?"):
+            say("  stop <name> [name ...] | stop all | list | quit")
+        else:
+            say(f"  unknown command '{line}' (try: help)")
+        return False
+
+    say("Commands: stop <name> | stop all | list | help | quit")
+
+    # keep running; handle commands; print a status table now and then
+    last = time.monotonic()
+    while True:
+        try:
+            line = await asyncio.wait_for(commands.get(), 1)
+        except asyncio.TimeoutError:
+            line = None
+        if line is not None and await handle(line):
+            say("Stopping all nodes ...")
+            return
+        if not running():
+            say("All nodes have stopped.")
+            return
+        if a.status and time.monotonic() - last >= a.status:
+            last = time.monotonic()
+            alive = running()
+            say(f"\n--- status {time.strftime('%H:%M:%S')} | {len(alive)}/{len(tasks)} nodes running ---")
+            if bot is not None:
+                say(status_line("parent", 0, bot.wins, bot.losses, bot.net_pl))
+            for n, c in children.items():
+                tag = "" if not tasks[n].done() else "  (stopped)"
+                say(status_line(n, c.step, c.wins, c.losses, c.net_pl) + tag)
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Start the parent and a chain of children.")
-    ap.add_argument("--total", type=int, default=20)
-    ap.add_argument("--per-key", type=int, default=5)
+    ap = argparse.ArgumentParser(description="Run the parent and a chain of children in one process.")
+    ap.add_argument("--total", type=int, default=20, help="nodes to run, parent included")
+    ap.add_argument("--per-key", type=int, default=5, help="nodes served by one credential set")
     ap.add_argument("--env", default=".env")
-    ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--master", default="polaris_master.py")
     ap.add_argument("--child", default="polaris_child_beta_a.py")
-    ap.add_argument("--master-args", default="")
-    ap.add_argument("--child-args", default="")
     ap.add_argument("--prefix", default="c")
-    ap.add_argument("--mode", default="adaptive", choices=("copy", "adaptive", "best"))
+    ap.add_argument("--mode", default="adaptive", choices=("copy", "adaptive"))
     ap.add_argument("--tp", default="none")
-    ap.add_argument("--delay", type=float, default=5.0)
-    ap.add_argument("--timeout", type=float, default=90.0)
-    ap.add_argument("--parent-timeout", type=float, default=180.0)
+    ap.add_argument("--delay", type=float, default=1.0, help="seconds between nodes")
+    ap.add_argument("--timeout", type=float, default=30.0, help="seconds for a child to join the ladder")
+    ap.add_argument("--parent-timeout", type=float, default=60.0)
+    ap.add_argument("--status", type=float, default=0.0, help="status table every S seconds (0 = off)")
+    ap.add_argument("--show", default="all", help='nodes shown on the console: "all", "none" or c01,c02,...')
     ap.add_argument("--skip-parent", action="store_true")
-    ap.add_argument("--logs", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
     if a.total < 1 or a.per_key < 1:
         sys.exit("--total and --per-key must be at least 1.")
-    master = (HERE / a.master) if not Path(a.master).is_absolute() else Path(a.master)
-    child = (HERE / a.child) if not Path(a.child).is_absolute() else Path(a.child)
-    env_file = (HERE / a.env) if not Path(a.env).is_absolute() else Path(a.env)
+    pick = lambda p: Path(p) if Path(p).is_absolute() else HERE / p
+    master, child, env_file = pick(a.master), pick(a.child), pick(a.env)
     for label, f in (("parent script", master), ("child script", child)):
         if not f.exists():
             sys.exit(f"{label} not found: {f}")
@@ -212,97 +424,40 @@ def main():
             f"holds {len(creds)} (PAT_TOKEN= line followed by an APP_ID= line, commented or not)."
         )
 
-    use_logs = a.logs or not IS_WINDOWS
-    logs_dir = HERE / "logs"
-
-    # the plan: (name, source, credential set index)
     plan = []
     for i in range(a.total):
         name = PARENT_NAME if i == 0 else f"{a.prefix}{i:02d}"
-        source = None if i == 0 else plan[i - 1][0]
-        plan.append((name, source, i // a.per_key))
+        plan.append((name, None if i == 0 else plan[i - 1][0], i // a.per_key))
 
-    print(f"Plan: {a.total} nodes, {a.per_key} per credential set, {needed} sets used "
-          f"({len(creds)} available), children in {a.mode.upper()} mode, TP {a.tp}")
+    say(f"Plan: {a.total} nodes in ONE process, {a.per_key} per credential set, {needed} sets used "
+        f"({len(creds)} available), children in {a.mode.upper()} mode, TP {a.tp}")
     for name, source, k in plan:
         pat, app = creds[k]
-        print(f"  {name:<8} {'(parent)' if source is None else '-> ' + source:<14} "
-              f"set {k + 1}  APP_ID {app}  PAT {mask(pat)}")
+        say(f"  {name:<8} {'(parent)' if source is None else '-> ' + source:<14} "
+            f"set {k + 1}  APP_ID {app}  PAT {mask(pat)}")
     if a.dry_run:
         return
 
     preflight_auth()
-    py = a.python
-    procs = []
-    last_set = -1
-
-    def env_for(k):
-        env = base_env()
-        env["PAT_TOKEN"], env["APP_ID"] = creds[k]
-        return env
+    a.logs_dir = HERE / "logs"
+    show = None if a.show.strip().lower() == "all" else {
+        n.strip() for n in a.show.split(",") if n.strip() and n.strip().lower() != "none"
+    }
+    router = Router(a.logs_dir, show)
+    router.width = max(len(n) for n, _, _ in plan)
+    child_mod = load_module(child, child.stem)
+    master_mod = load_module(master, master.stem)
+    wrap_get_ws_url(child_mod)
+    wrap_get_ws_url(master_mod)
+    sys.stdout = sys.stderr = router  # from here every bot print goes to its node's log
 
     try:
-        for index, (name, source, k) in enumerate(plan):
-            if k != last_set:
-                print(f"\n== credential set {k + 1}/{needed} (APP_ID {creds[k][1]}) ==")
-                last_set = k
-            if index == 0:
-                if a.skip_parent:
-                    names = list_nodes(py, child)
-                    if not names or PARENT_NAME not in names:
-                        sys.exit("--skip-parent was given but no running parent was found.")
-                    print(f"  {name}: already running")
-                    continue
-                argv = [py, str(master)] + shlex.split(a.master_args, posix=not IS_WINDOWS)
-                limit = a.parent_timeout
-            else:
-                argv = [py, str(child), name, a.tp, "-s", source, "-m", a.mode]
-                argv += shlex.split(a.child_args, posix=not IS_WINDOWS)
-                limit = a.timeout
-            print(f"  starting {name}" + (f" (subscribes to {source})" if source else "") + " ...", end="", flush=True)
-            proc = spawn(name, argv, env_for(k), use_logs, logs_dir)
-            procs.append(proc)
-            wait_for(name, py, child, proc, limit)
-            print(" up")
-            if index < a.total - 1:
-                time.sleep(a.delay)
+        asyncio.run(amain(a, plan, creds, master_mod, child_mod))
     except KeyboardInterrupt:
-        print("\nInterrupted.")
-        stop(procs, use_logs)
-        return
-
-    print(f"\nAll {a.total} nodes are up: " + " -> ".join(n for n, _, _ in plan))
-    if not use_logs:
-        print("Each node runs in its own window; close a window to stop that node.")
-        return
-    print(f"Logs: {logs_dir}{os.sep}<name>.log   |   Ctrl+C stops all nodes.")
-    try:
-        while True:
-            time.sleep(5)
-            for p in procs:
-                if p.poll() is not None:
-                    print(f"A node stopped (exit code {p.returncode}); see {p.log_path}")
-                    procs.remove(p)
-            if not procs:
-                return
-    except KeyboardInterrupt:
-        print("\nStopping all nodes ...")
-        stop(procs, use_logs)
-
-
-def stop(procs, use_logs):
-    if not use_logs:
-        print("Windows stay open; close them to stop those nodes.")
-        return
-    for p in reversed(procs):  # leaves first, parent last
-        if p.poll() is None:
-            p.terminate()
-    deadline = time.time() + 10
-    for p in procs:
-        try:
-            p.wait(timeout=max(0.1, deadline - time.time()))
-        except subprocess.TimeoutExpired:
-            p.kill()
+        say("\nStopping all nodes ...")
+    finally:
+        sys.stdout, sys.stderr = REAL_OUT, sys.__stderr__
+        router.close_all()
 
 
 if __name__ == "__main__":
