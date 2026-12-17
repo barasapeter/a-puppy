@@ -66,9 +66,9 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   meantime, and only after the Nth executed trade looks at the ranking again,
   switches to the (possibly new) leader and locks in the next N trades. Only
   signals that were really executed count; ignored / skipped ones do not. The
-  lock is released early only if the locked node goes offline / stale / leaves
-  the ladder (or, by default, drops below the minimum win rate: see
-  CHILD_LOCK_BREAK_BELOW_MIN). The pin / switch-margin logic is not used here.
+  lock is NEVER released early: it ends only after the Nth executed trade, no
+  matter what the locked node's win rate, ranking or status does. The pin /
+  switch-margin logic is not used here.
 * REPORTING: one compact report per resolved trade, plus a one-line status such
   as "[Parent Active] Waiting for signal...".
 
@@ -187,10 +187,6 @@ ENVIRONMENT VARIABLES  (all optional)
                          copied through the adaptive inversion model (default 20;
                          0 turns that off).
     CHILD_LOCK_TRADES    Lock mode: trades copied per lock (default 5).
-    CHILD_LOCK_BREAK_BELOW_MIN
-                         Lock mode: "1" (default) releases the lock early if the
-                         locked node falls below the minimum win rate; "0" keeps
-                         it for the full K trades regardless.
     CHILD_ACCOUNT_TYPE   Account type passed to auth.get_ws_url (default "demo").
     DERIV_CHILD_WS_URL   Full Deriv WebSocket URL. Overrides get_ws_url, so a
                          child can trade on a different account / token.
@@ -301,7 +297,7 @@ MAX_STAKE = 50.0
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE = 0.35
-MARTINGALE_MULTIPLIER = 1
+MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 RECOVERY_ENABLED = True
 
@@ -1289,9 +1285,10 @@ class LeaderBoard:
 
     def copyable(self, name):
         """May the node be copied right now? Normally: usable(). While a lock is held
-        and CHILD_LOCK_BREAK_BELOW_MIN is off, a locked node only has to stay ranked."""
-        if LOCKIN_MODE and not LOCK_BREAK_BELOW_MIN and name == self.lock_node:
-            return self.eligible(name)
+        the locked node is ALWAYS copyable: a lock is never broken, whatever the
+        node's win rate, ranking or record does."""
+        if LOCKIN_MODE and name == self.lock_node:
+            return True
         return self.usable(name)
 
     def lock_trade_done(self):
@@ -1397,17 +1394,10 @@ class LeaderBoard:
         self.override_info = None
         self.lock_events = []
         pin_on = SWITCH_MARGIN > 0 and not LOCKIN_MODE
-        # lock-in: is the lock still valid? (it ends early only if the node is gone)
-        locked_row = None
-        if LOCKIN_MODE and self.lock_node is not None:
-            pool = rows if not LOCK_BREAK_BELOW_MIN else [r for r in rows if r["qualifies"]]
-            locked_row = next((r for r in pool if r["name"] == self.lock_node), None)
-            if locked_row is None:
-                self.lock_events.append(
-                    f"Lock on {self.lock_node} released early after {self.lock_done}/{LOCK_TRADES} "
-                    f"trades: it is no longer usable (offline, stale, gone or below the minimum win rate)"
-                )
-                self.lock_node = None
+        # lock-in: a lock is NEVER released early. It ends only when LOCK_TRADES
+        # executed trades have been copied (lock_trade_done), whatever the locked
+        # node's win rate, ranking, stale / offline state or trade record does.
+        locked_row = True if (LOCKIN_MODE and self.lock_node is not None) else None
         # SAFETY: only nodes at or above the minimum win rate can lead or be copied;
         # if there is none, nothing is executed until one reaches it
         candidates = [r for r in rows if r["qualifies"]]
