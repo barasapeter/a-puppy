@@ -34,7 +34,7 @@ Usage
     python launch_nodes_fast.py --dry-run        show the plan, start nothing
     python launch_nodes_fast.py --skip-parent    the parent is already running
     python launch_nodes_fast.py --mode copy      another mode for the children
-    python launch_nodes_fast.py --delay 2        seconds between nodes (default 1)
+    python launch_nodes_fast.py --delay 2        seconds between nodes (default 7)
     python launch_nodes_fast.py --show c03,c07   console shows only those nodes (default: all;
                                                  "none" = logs only). Logs always have everything.
     python launch_nodes_fast.py --status 30      extra status table every 30 s (default off)
@@ -467,7 +467,7 @@ def main():
     ap.add_argument("--prefix", default="c")
     ap.add_argument("--mode", default="adaptive", choices=("copy", "adaptive"))
     ap.add_argument("--tp", default="none")
-    ap.add_argument("--delay", type=float, default=1.0, help="seconds between nodes")
+    ap.add_argument("--delay", type=float, default=7.0, help="seconds to wait after each node is up before starting the next (default 7)")
     ap.add_argument("--timeout", type=float, default=30.0, help="seconds for a child to join the ladder")
     ap.add_argument("--parent-timeout", type=float, default=60.0)
     ap.add_argument("--status", type=float, default=0.0, help="status table every S seconds (0 = off)")
