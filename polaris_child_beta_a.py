@@ -291,14 +291,14 @@ CURRENCY = "USD"
 #   "martingale" = the child's own martingale + recovery on ITS OWN results
 #   "fixed"      = FIXED_STAKE on every trade
 STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
-FIXED_STAKE = 0.35
+FIXED_STAKE = 1
 MIN_STAKE =0.35
-MAX_STAKE = 0.35
+MAX_STAKE = 1500
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
-BASE_STAKE = 0.35
+BASE_STAKE = 1
 MARTINGALE_MULTIPLIER = 2
-MAX_MARTINGALE_STEPS = 10
+MAX_MARTINGALE_STEPS = 8
 RECOVERY_ENABLED = True
 
 MAX_SESSION_LOSS = None  # e.g. 300.0: stop this child once its net P&L <= -300
