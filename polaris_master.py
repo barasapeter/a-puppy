@@ -137,8 +137,8 @@ PRINT_BIAS_RESULTS = False  # BIAS RESULT / SESSION BIAS lines (one pair per tic
 BASE_STAKE = 0.35
 MARTINGALE_MULTIPLIER = 1
 MAX_MARTINGALE_STEPS = 10
-MAX_STAKE = 50.0
-TARGET_PL = 666615.0
+MAX_STAKE = 0.35
+TARGET_PL = float("inf")
 
 # [STAKE] "martingale" = original behaviour (x multiplier + RECOVERY sizing).
 #         "bold"       = size every stake so a single win reaches TARGET_PL.
