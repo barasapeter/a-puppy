@@ -14,9 +14,14 @@ What it automates (the manual procedure):
          N + 5 (--best-step): 20, 25, 30, ... Best children follow ALL running
          nodes (they take no source), so no two of them share a configuration
          and none of them ever ranks a clone of itself.
-       * the rest: --rest-mode (default adaptive)
-     The plan is checked before anything starts: best children must all have
-     distinct windows (within the child's 1-200 limit), or the launcher refuses.
+       * then LOCK-IN children over the SAME ranges: N = 20, 25, 30, ... again,
+         as many as there are best children (--lock-count); each locks onto a
+         leader for --lock-trades trades. A lock child differs from the best child
+         with the same N (different mode), so they may copy each other
+       * the rest, once both ranges have run out: --rest-mode (default adaptive)
+     The plan is checked before anything starts: no two best / lock children may
+     share a configuration (mode + window), and every window must be within the
+     child's 1-200 limit, or the launcher refuses.
   3. switch the API credentials every 5 nodes (PAT_TOKEN + APP_ID) so no single
      credential set serves more than 5 nodes (Deriv rate limiting)
 
@@ -54,6 +59,9 @@ Options:
     --best-step N      N grows by this much for each following best child (default 5)
     --best-min-rate P  minimum win rate in percent, 0-100, for the best children (default 60;
                        0 = no minimum). Passed on the command line so no child asks for it
+    --lock-count N     lock-in children after the best ones, N = best-start, best-start +
+                       best-step, ... again (default: as many as best children; 0 = none)
+    --lock-trades K    trades copied per lock for the lock children (default 5)
     --rest-mode M      copy | adaptive for the children left over (default adaptive)
     --tp V             take profit for the children, a number or none (default none)
     --delay S          seconds to wait after each node is up (default 5)
@@ -84,44 +92,50 @@ MAX_WINDOW = 200  # the child's limit for a best-mode window (BROADCAST_RECENT)
 
 
 # ---------------------------------------------------------------- the split
-def build_plan(total, per_key, prefix, mode, rest_mode, best_share, best_start, best_step):
+def build_plan(total, per_key, prefix, mode, rest_mode, best_share, best_start, best_step,
+               lock_count=None):
     """[(name, source, credential set, mode, window)], parent first.
 
     Children: first half = `mode`; of the remaining half, `best_share` (rounded up)
-    run best mode with windows best_start, best_start + best_step, ...; the rest run
-    `rest_mode`. A best child takes no source (it follows every running node); every
-    other child subscribes to the node launched just before it."""
+    run best mode with windows best_start, best_start + best_step, ...; then
+    `lock_count` (default: as many as best children, limited to what is left) run
+    LOCK-IN over the same windows; the rest run `rest_mode`. Best and lock children
+    take no source (they follow every running node); every other child subscribes
+    to the node launched just before it."""
     children = total - 1
     first = children // 2
     remaining = children - first
     n_best = min(remaining, math.ceil(remaining * best_share - 1e-9))
+    n_lock = n_best if lock_count is None else lock_count
+    n_lock = max(0, min(n_lock, remaining - n_best))
     plan = [(PARENT_NAME, None, 0, None, None)]
-    best_i = 0
     for i in range(1, total):
         name = f"{prefix}{i:02d}"
         k = i // per_key
         if i <= first:
             plan.append((name, plan[i - 1][0], k, mode, None))
         elif i <= first + n_best:
-            plan.append((name, None, k, "best", best_start + best_step * best_i))
-            best_i += 1
+            plan.append((name, None, k, "best", best_start + best_step * (i - first - 1)))
+        elif i <= first + n_best + n_lock:  # the same range again, in lock-in mode
+            plan.append((name, None, k, "lock", best_start + best_step * (i - first - n_best - 1)))
         else:
             plan.append((name, plan[i - 1][0], k, rest_mode, None))
     return plan
 
 
 def check_plan(plan):
-    """Refuse a plan in which two best children could share a configuration (a best
+    """Refuse a plan in which two best / lock children could share a configuration (a
     child ignores a clone of itself, so a duplicate would be wasted) or whose window
-    the child would reject."""
-    windows = [w for _, _, _, m, w in plan if m == "best"]
-    if len(set(windows)) != len(windows):
-        sys.exit(f"Best children must have distinct windows, got {windows}.")
-    bad = [w for w in windows if not 1 <= w <= MAX_WINDOW]
+    the child would reject. Best and lock children with the same window are fine: the
+    mode is part of the configuration."""
+    follow = [(m, w) for _, _, _, m, w in plan if m in ("best", "lock")]
+    if len(set(follow)) != len(follow):
+        sys.exit(f"Best / lock children must all differ in (mode, window), got {follow}.")
+    bad = sorted({w for _, w in follow if not 1 <= w <= MAX_WINDOW})
     if bad:
         sys.exit(
-            f"Best-child window(s) {bad} outside 1-{MAX_WINDOW}: lower --best-step / "
-            f"--best-start, or run fewer best children."
+            f"Best / lock window(s) {bad} outside 1-{MAX_WINDOW}: lower --best-step / "
+            f"--best-start, or run fewer best / lock children."
         )
 
 
@@ -243,7 +257,7 @@ def main():
     ap.add_argument("--env", default=".env")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--master", default="polaris_master.py")
-    ap.add_argument("--child", default="polaris_child_beta_b.py")
+    ap.add_argument("--child", default="polaris_child_beta_a.py")
     ap.add_argument("--master-args", default="")
     ap.add_argument("--child-args", default="")
     ap.add_argument("--prefix", default="c")
@@ -253,6 +267,8 @@ def main():
     ap.add_argument("--best-start", type=int, default=20)
     ap.add_argument("--best-step", type=int, default=5)
     ap.add_argument("--best-min-rate", default="60")
+    ap.add_argument("--lock-count", type=int, default=None)
+    ap.add_argument("--lock-trades", type=int, default=5)
     ap.add_argument("--tp", default="none")
     ap.add_argument("--delay", type=float, default=5.0)
     ap.add_argument("--timeout", type=float, default=90.0)
@@ -273,6 +289,10 @@ def main():
             raise ValueError
     except ValueError:
         sys.exit("--best-min-rate must be a number from 0 to 100.")
+    if a.lock_count is not None and a.lock_count < 0:
+        sys.exit("--lock-count cannot be negative.")
+    if not 1 <= a.lock_trades <= 1000:
+        sys.exit("--lock-trades must be a whole number from 1 to 1000.")
     master = (HERE / a.master) if not Path(a.master).is_absolute() else Path(a.master)
     child = (HERE / a.child) if not Path(a.child).is_absolute() else Path(a.child)
     env_file = (HERE / a.env) if not Path(a.env).is_absolute() else Path(a.env)
@@ -293,7 +313,7 @@ def main():
 
     # the plan: (name, source, credential set index, mode, best window)
     plan = build_plan(a.total, a.per_key, a.prefix, a.mode, a.rest_mode,
-                      a.best_share, a.best_start, a.best_step)
+                      a.best_share, a.best_start, a.best_step, a.lock_count)
     check_plan(plan)
     counts = {}
     for _, _, _, m, _ in plan[1:]:
@@ -306,11 +326,11 @@ def main():
         pat, app = creds[k]
         if source is not None:
             link = "-> " + source
-        elif m == "best":
+        elif m in ("best", "lock"):
             link = "follows ALL"
         else:
             link = "(parent)"
-        kind = "" if m is None else (f"best N={window}" if m == "best" else m)
+        kind = "" if m is None else (f"{m} N={window}" if m in ("best", "lock") else m)
         print(f"  {name:<8} {link:<14} {kind:<13} "
               f"set {k + 1}  APP_ID {app}  PAT {mask(pat)}")
     if a.dry_run:
@@ -358,21 +378,23 @@ def main():
                     continue
                 argv = [py, str(master)] + shlex.split(a.master_args, posix=not IS_WINDOWS)
                 limit = a.parent_timeout
-            elif child_mode == "best":
-                # no -s: a best child follows EVERY running node (a -s would only make
-                # that node its 'selected' one and add one more difference to its config).
-                # -w and -r are ALWAYS given: a child that lacks one asks for it on its
-                # console and the launcher would sit there waiting for it.
-                argv = [py, str(child), name, a.tp, "-m", "best", "-w", str(window),
+            elif child_mode in ("best", "lock"):
+                # no -s: a best / lock child follows EVERY running node (a -s would only
+                # make that node its 'selected' one and add one more difference to its
+                # config). -w, -r (and -k for lock) are ALWAYS given: a child that lacks
+                # one asks for it on its console and the launcher would sit waiting.
+                argv = [py, str(child), name, a.tp, "-m", child_mode, "-w", str(window),
                         "-r", a.best_min_rate]
+                if child_mode == "lock":
+                    argv += ["-k", str(a.lock_trades)]
                 argv += shlex.split(a.child_args, posix=not IS_WINDOWS)
                 limit = a.timeout
             else:
                 argv = [py, str(child), name, a.tp, "-s", source, "-m", child_mode]
                 argv += shlex.split(a.child_args, posix=not IS_WINDOWS)
                 limit = a.timeout
-            if child_mode == "best":
-                what = f" (best mode, N={window}, follows all nodes)"
+            if child_mode in ("best", "lock"):
+                what = f" ({child_mode} mode, N={window}, follows all nodes)"
             else:
                 what = f" ({child_mode}, subscribes to {source})" if source else ""
             print(f"  starting {name}{what} ...", end="", flush=True)
@@ -422,4 +444,4 @@ def stop(procs, use_logs):
 
 
 if __name__ == "__main__":
-    main()
+    main()

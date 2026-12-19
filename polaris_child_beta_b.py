@@ -303,7 +303,7 @@ CURRENCY = "USD"
 STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
-MAX_STAKE = 0.35
+MAX_STAKE = 1500
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE = 0.35
@@ -334,7 +334,7 @@ try:
     LOSER_MAX_RATE = float(os.environ.get("CHILD_LOSER_MAX", 20))  # percent; 0 = off
     # [SAFETY] a node is only copied while its win rate on the window is >= this
     # percent; if no node reaches it the child does not trade (0 = no minimum)
-    MIN_WIN_RATE = float(os.environ.get("CHILD_MIN_WIN_RATE", 60))
+    MIN_WIN_RATE = float(os.environ.get("CHILD_MIN_WIN_RATE", 50))
     BEST_SETTLE_S = float(os.environ.get("CHILD_BEST_SETTLE", 0.6))
     # [PIN] anti-flip: the sitting leader is pinned. A challenger only takes over
     # when its effective win rate is MORE than SWITCH_MARGIN percentage points above
@@ -348,7 +348,7 @@ try:
     PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 7))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
-    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 60))
+    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 30))
 except ValueError:
     sys.exit(
         "CHILD_LEADER_WINDOW must be a whole number or 'all', CHILD_LEADER_MIN a whole "
