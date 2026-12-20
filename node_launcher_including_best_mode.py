@@ -48,7 +48,7 @@ Options:
     --env FILE         file holding the credential sets (default .env)
     --python EXE       python to run the bots with (default: the one running this)
     --master FILE      parent script (default polaris_master.py)
-    --child FILE       child script (default polaris_child_beta_a.py)
+    --child FILE       child script (default polaris_child_beta_b.py)
     --master-args S    extra arguments for the parent, as one quoted string
     --child-args S     extra arguments for every child, as one quoted string
     --prefix P         child names are P01, P02, ... (default c)
@@ -257,7 +257,7 @@ def main():
     ap.add_argument("--env", default=".env")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--master", default="polaris_master.py")
-    ap.add_argument("--child", default="polaris_child_beta_a.py")
+    ap.add_argument("--child", default="polaris_child_beta_b.py")
     ap.add_argument("--master-args", default="")
     ap.add_argument("--child-args", default="")
     ap.add_argument("--prefix", default="c")
@@ -444,4 +444,4 @@ def stop(procs, use_logs):
 
 
 if __name__ == "__main__":
-    main()
+    main()
