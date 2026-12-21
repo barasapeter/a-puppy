@@ -72,10 +72,13 @@ import asyncio
 import json
 import math
 import os
+import queue
 import random
 import re
+import threading
 import time
 import traceback
+import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -463,6 +466,9 @@ class Order:
     inverted: bool = False  # [INVERT] fixed at creation, never changed afterwards
     long_loss_guard: dict | None = None  # [LONG-LOSS GUARD] execution-time evidence
     direction: str | None = None  # [DIRECTION] tick direction that owns the bucket
+    signal_id: str = ""  # [AUDIT]
+    sent_at: float = 0.0
+    ack_ms: float | None = None
 
 
 class InversionBucket:
@@ -501,6 +507,43 @@ class InversionBucket:
 
 # ------------------------------ --------------------------------------------- #
 # Bot
+# --------------------------------------------------------------------------- #
+# Non-blocking console: a slow terminal must never hold up a purchase
+# --------------------------------------------------------------------------- #
+class BackgroundStdout:
+    """Stand-in for sys.stdout: write() only queues the text, a thread prints it."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.q = queue.SimpleQueue()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        while True:
+            text = self.q.get()
+            if text is None:
+                return
+            try:
+                self.stream.write(text)
+                if self.q.empty():
+                    self.stream.flush()
+            except Exception:
+                pass
+
+    def write(self, text):
+        self.q.put(text)
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def close(self):
+        """Print what is still queued (waits at most 3 s)."""
+        self.q.put(None)
+        self.thread.join(3)
+
+
 # --------------------------------------------------------------------------- #
 class Bot:
     def __init__(self):
@@ -624,6 +667,24 @@ class Bot:
                 pump.cancel()
             self.clients.pop(ws, None)
             print(f"[PUBLISH] child '{name}' disconnected ({len(self.clients)} left)")
+
+    # [AUDIT] -----------------------------------------------------------
+    def publish_result(self, order, poc):
+        """Tell children how a signal's trade went, so they can audit their copy."""
+        self.publish(
+            {
+                "type": "result",
+                "signal_id": order.signal_id,
+                "symbol": order.symbol,
+                "contract": order.contract_type,
+                "status": poc.get("status"),
+                "entry_spot": poc.get("entry_spot"),
+                "exit_spot": poc.get("exit_spot"),
+                "entry_time": poc.get("entry_spot_time") or poc.get("entry_tick_time"),
+                "exit_time": poc.get("exit_spot_time") or poc.get("exit_tick_time"),
+                "timing": {"sent_at": order.sent_at, "ack_ms": order.ack_ms},
+            }
+        )
 
     # [BEST] ------------------------------------------------------------
     def live_metrics(self):
@@ -1705,6 +1766,7 @@ class Bot:
                 self.publish(  # [PUBLISH] signal + live metrics, before any printing
                     {
                         "type": "signal",
+                        "signal_id": self.order.signal_id,  # [AUDIT]
                         "symbol": symbol,
                         "contract": contract_type,
                         "from": "parent",
@@ -1713,6 +1775,9 @@ class Bot:
                         "metrics": self.live_metrics(),
                     }
                 )
+                # [PUBLISH] publish() only queues: yield once so the queued signal
+                # is written to the children NOW, not after the work below
+                await asyncio.sleep(0)
 
             # [LOSSLOG] attach the signal snapshot AFTER the send
             if LOSS_LOG_ENABLED and self.order is not None:
@@ -1823,6 +1888,9 @@ class Bot:
         )
         self.order.inverted = bool(inverted)
         self.order.direction = direction  # [DIRECTION] owning bucket, fixed now
+        self.order.signal_id = uuid.uuid4().hex[:12]  # [AUDIT]
+        self.order.sent_at = time.time()
+        self.order.ack_ms = None
         await self.send(payload)
         return mode
 
@@ -1879,6 +1947,7 @@ class Bot:
             return
 
         order.contract_id = int(contract_id)
+        order.ack_ms = (time.monotonic() - order.t_sent) * 1000  # [AUDIT]
 
         # [INVERT] keep the inversion record tied to the contract until it resolves
         self.trade_meta[order.contract_id] = {
@@ -2263,6 +2332,7 @@ class Bot:
             order = self.order
             lag = None
             if order is not None and order.contract_id == contract_id:
+                self.publish_result(order, poc)  # [AUDIT] before any printing
                 lag = self.record_lag(order, poc.get("entry_tick_time"))
 
             # [SEGMENT] capture segment info for the report
@@ -2517,7 +2587,12 @@ class Bot:
 
 
 if __name__ == "__main__":
+    console = sys.stdout
+    sys.stdout = BackgroundStdout(console)
     try:
         asyncio.run(Bot().run())
     except KeyboardInterrupt:
         print("Stopped")
+    finally:
+        sys.stdout.close()
+        sys.stdout = console

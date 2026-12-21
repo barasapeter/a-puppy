@@ -79,6 +79,15 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   lock is NEVER released early: it ends only after the Nth executed trade, no
   matter what the locked node's win rate, ranking or status does. The pin /
   switch-margin logic is not used here.
+* EXECUTION AUDIT: after every copied trade resolves, the child compares its own
+  entry / exit price and win / loss with those of the node it copied (all modes).
+  Matching entry AND exit = SUCCESS (healthy), otherwise FAILURE (unhealthy).
+  An inverted trade is expected to have the OPPOSITE win / loss (on a flat tick,
+  exit == entry, both sides lose). Every node broadcasts a "result" message for
+  each signal it sent, which is what its subscribers audit against. If the node
+  copied sends none (a parent or child without this feature), the prices are
+  UNVERIFIED and win / loss is read from its metrics when unambiguous.
+  UNVERIFIED trades are counted apart and left out of the percentages.
 * REPORTING: one compact report per resolved trade, plus a one-line status such
   as "[Parent Active] Waiting for signal...".
 
@@ -230,8 +239,10 @@ import asyncio
 import json
 import math
 import os
+import queue
 import re
 import sys
+import threading
 import time
 import uuid
 from collections import deque
@@ -304,7 +315,7 @@ STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
 MAX_STAKE = 0.35
-# MAX_STAKE=1500
+MAX_STAKE=1500
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE =0.35
@@ -312,6 +323,10 @@ MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 8
 RECOVERY_ENABLED = True
 
+# [AUDIT] how long to wait for the copied node's result after our own trade
+# resolved, and how long a stopping child waits for audits still open.
+AUDIT_TIMEOUT_S = float(os.environ.get("CHILD_AUDIT_TIMEOUT", 15))
+AUDIT_STOP_WAIT_S = 3.0
 MAX_SESSION_LOSS = None  # e.g. 300.0: stop this child once its net P&L <= -300
 MAX_EVENT_AGE_S = 5.0  # ignore signals older than this (None = off);
 #                       needs synced clocks if the parent is on another machine
@@ -804,6 +819,231 @@ class AdaptiveInversion:
                 self.noninv_losses += 1
 
         self._update_threshold(inverted, won)
+
+
+# --------------------------------------------------------------------------- #
+# Execution audit: this child's trade against the trade of the node it copied
+# --------------------------------------------------------------------------- #
+def trade_facts(poc):
+    """The parts of a resolved contract that are audited and broadcast."""
+    return {
+        "status": poc.get("status"),
+        "entry_spot": poc.get("entry_spot"),
+        "exit_spot": poc.get("exit_spot"),
+        "entry_time": poc.get("entry_spot_time") or poc.get("entry_tick_time"),
+        "exit_time": poc.get("exit_spot_time") or poc.get("exit_tick_time"),
+    }
+
+
+def same_price(a, b):
+    """True / False, or None when either price is missing."""
+    a, b = _to_float(a), _to_float(b)
+    if a is None or b is None:
+        return None
+    return abs(a - b) < 1e-9
+
+
+def timing_lines(mine, theirs):
+    """Where the time went between the copied node's order and ours."""
+
+    def ms(value):
+        return "n/a" if value is None else f"{value:.0f} ms"
+
+    if not mine:
+        return []
+    lines = [
+        f"   Timing: hop {mine['hop']} | signal relay {ms(mine.get('relay_ms'))} | "
+        f"our preparation {ms(mine.get('prepare_ms'))}"
+    ]
+    theirs = theirs or {}
+    if mine.get("sent_at") and theirs.get("sent_at"):
+        lines.append(
+            f"   We sent {(mine['sent_at'] - theirs['sent_at']) * 1000:.0f} ms after the copied node"
+        )
+    lines.append(
+        f"   Buy round trip to Deriv: copied {ms(theirs.get('ack_ms'))} | ours {ms(mine.get('ack_ms'))}"
+    )
+    return lines
+
+
+class ExecutionAudit:
+    """Pairs our resolved trade with the copied node's result (either may arrive
+    first) and keeps the session's healthy / unhealthy counts."""
+
+    def __init__(self):
+        self.open = {}  # (source, signal_id) -> entry
+        self.watch = {}  # source without "result" messages -> (key, its total)
+        self.healthy = self.unhealthy = 0  # entry / exit prices
+        self.wl_match = self.wl_mismatch = 0  # win / loss
+        self.unverified = 0  # copied trades whose prices could not be compared
+
+    # ------------------------------------------------------------ upstream
+    @staticmethod
+    def _total(metrics):
+        try:
+            return int(metrics["wins"]) + int(metrics["losses"])
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def source_signal(self, source):
+        """A new signal from a source means an older metrics watch is no longer safe."""
+        self.watch.pop(source, None)
+
+    def start(self, source, ev):
+        """Called when we copy a signal. Returns the key of this audit."""
+        signal_id = ev.get("signal_id")
+        key = (source, signal_id or uuid.uuid4().hex)
+        self.open[key] = {
+            "own": None,
+            "up": None,
+            "since": time.monotonic(),
+            "symbol": ev.get("symbol"),
+            "signal": ev.get("contract"),
+        }
+        if not signal_id:  # old-style source: read win / loss from its metrics
+            total = self._total(ev.get("metrics"))
+            if total is not None:
+                self.watch[source] = (key, total)
+        return key
+
+    def source_metrics(self, source, metrics):
+        if source not in self.watch:
+            return
+        key, base = self.watch[source]
+        total = self._total(metrics)
+        if total is None or total == base:
+            return
+        del self.watch[source]
+        recent = metrics.get("recent")
+        if total != base + 1 or not recent or key not in self.open:
+            return  # several trades or a cleared record: cannot tell which is ours
+        try:
+            status = "won" if recent[-1][0] else "lost"
+        except (TypeError, IndexError, KeyError):
+            return
+        self.open[key]["up"] = {"status": status}
+        self._complete(key)
+
+    def source_result(self, source, msg):
+        key = (source, msg.get("signal_id"))
+        if key in self.open:  # otherwise a signal we did not copy
+            self.open[key]["up"] = msg
+            self._complete(key)
+
+    # ----------------------------------------------------------------- own
+    def own_result(self, key, order, facts):
+        entry = self.open.get(key)
+        if entry is None:
+            return
+        entry["own"] = dict(facts, contract=order["signal"], inverted=order["inverted"])
+        entry["since"] = time.monotonic()
+        self._complete(key)
+
+    def discard(self, key):
+        """Our purchase never happened: there is nothing to audit."""
+        if self.open.pop(key, None) is not None:
+            self.watch.pop(key[0], None)
+
+    def waiting(self):
+        """True while a resolved trade of ours still waits for the source."""
+        return any(e["own"] is not None for e in self.open.values())
+
+    def expire(self, force=False):
+        now = time.monotonic()
+        for key, e in list(self.open.items()):
+            if e["own"] is not None:
+                if force or now - e["since"] > AUDIT_TIMEOUT_S:
+                    self._complete(key, timed_out=True)
+            elif now - e["since"] > 3 * BUSY_TIMEOUT_S:  # ours never resolved
+                del self.open[key]
+                self.unverified += 1
+                print(f"[Audit] UNVERIFIED: our copy of {key[0]} never resolved")
+
+    # ------------------------------------------------------------- verdict
+    def _complete(self, key, timed_out=False):
+        e = self.open.get(key)
+        if e is None or e["own"] is None or (e["up"] is None and not timed_out):
+            return
+        del self.open[key]
+        if self.watch.get(key[0], (None,))[0] == key:
+            del self.watch[key[0]]
+        source, own, up = key[0], e["own"], e["up"] or {}
+
+        entry_ok = same_price(own["entry_spot"], up.get("entry_spot"))
+        exit_ok = same_price(own["exit_spot"], up.get("exit_spot"))
+        if entry_ok is None or exit_ok is None:
+            self.unverified += 1
+            if timed_out:
+                why = f"no result from {source} within {AUDIT_TIMEOUT_S:g}s"
+            elif up.get("status") == "no_trade":
+                why = f"{source} did not complete a purchase"
+            else:
+                why = f"{source} sent no entry / exit prices"
+            price_line = f"UNVERIFIED ({why})"
+        elif entry_ok and exit_ok:
+            self.healthy += 1
+            price_line = "SUCCESS (entry and exit match)"
+        else:
+            self.unhealthy += 1
+            off = [n for n, ok in (("entry", entry_ok), ("exit", exit_ok)) if not ok]
+            price_line = f"FAILURE ({' and '.join(off)} differ)"
+
+        theirs, mine = up.get("status"), own["status"]
+        if theirs not in ("won", "lost") or mine not in ("won", "lost"):
+            wl_line = "UNVERIFIED"
+        else:
+            if not own["inverted"]:
+                ok = mine == theirs
+                expected = "same result"
+            else:  # opposite contract: opposite result, except both lose a flat tick
+                flat = same_price(own["entry_spot"], own["exit_spot"]) is True
+                both_flat = flat and entry_ok is True and exit_ok is True
+                ok = (mine == theirs == "lost") if both_flat else mine != theirs
+                expected = "both lose, flat tick" if both_flat else "opposite result, inverted"
+            if ok:
+                self.wl_match += 1
+            else:
+                self.wl_mismatch += 1
+            wl_line = f"{'MATCH' if ok else 'MISMATCH'} (expected {expected})"
+
+        def row(label, contract, t):
+            def cell(name):
+                value = t.get(f"{name}_spot")
+                stamp = t.get(f"{name}_time")
+                text = "n/a" if value is None else str(value)
+                return text + (f" @{stamp}" if stamp else "")
+
+            return (
+                f"   {label:<22} {contract or 'n/a':<4} entry {cell('entry')} | "
+                f"exit {cell('exit')} | {str(t.get('status') or 'n/a').upper()}"
+            )
+
+        print("   --------------- EXECUTION AUDIT ---------------")
+        print(f"   Symbol: {e['symbol']}")
+        print(row(f"Copied ({source})", up.get("contract") or e["signal"], up))
+        print(row("Copier (this child)", own["contract"], own))
+        for line in timing_lines(own.get("timing"), up.get("timing")):
+            print(line)
+        print(f"   Execution: {price_line}")
+        print(f"   Win/loss:  {wl_line}")
+        print(self.summary())
+        print("   -----------------------------------------------")
+
+    def summary(self):
+        def split(good, bad, good_name, bad_name):
+            total = good + bad
+            if not total:
+                return "n/a (none verified)"
+            return (
+                f"{good / total * 100:.1f}% {good_name} ({good}) / "
+                f"{bad / total * 100:.1f}% {bad_name} ({bad})"
+            )
+
+        return (
+            f"   Executions: {split(self.healthy, self.unhealthy, 'healthy', 'unhealthy')}"
+            f" | unverified {self.unverified}\n"
+            f"   Win/loss:   {split(self.wl_match, self.wl_mismatch, 'matched', 'mismatched')}"
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -1799,8 +2039,15 @@ class BestFollower:
     # ------------------------------------------------------------- real time
     async def on_message(self, name, msg):
         kind = msg.get("type")
+        if kind == "result":
+            self.c.audit.source_result(name, msg)
+            return
         if kind not in ("hello", "metrics", "signal"):
             return
+        if kind == "signal":
+            self.c.audit.source_signal(name)
+        else:
+            self.c.audit.source_metrics(name, msg.get("metrics"))
         self._reported.add(name)
         self.board.update(name, msg.get("metrics"))
         if kind == "signal":
@@ -2042,6 +2289,14 @@ class FeedServer:
         self.server = await websockets.serve(self.handler, FEED_BIND_HOST, 0)
         self.port = self.server.sockets[0].getsockname()[1]
 
+    async def drain(self, timeout=1.0):
+        """Give queued messages (the last result) a chance to go out."""
+        end = time.monotonic() + timeout
+        while any(not q.empty() for q in self.clients.values()) and time.monotonic() < end:
+            await asyncio.sleep(0.05)
+        if self.clients:
+            await asyncio.sleep(0.2)
+
     async def close(self):
         if self.server is not None:
             self.server.close()
@@ -2113,6 +2368,43 @@ class FeedServer:
 
 
 # --------------------------------------------------------------------------- #
+# Non-blocking console: a slow terminal must never hold up a purchase
+# --------------------------------------------------------------------------- #
+class BackgroundStdout:
+    """Stand-in for sys.stdout: write() only queues the text, a thread prints it."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.q = queue.SimpleQueue()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        while True:
+            text = self.q.get()
+            if text is None:
+                return
+            try:
+                self.stream.write(text)
+                if self.q.empty():
+                    self.stream.flush()
+            except Exception:
+                pass
+
+    def write(self, text):
+        self.q.put(text)
+        return len(text)
+
+    def flush(self):
+        pass
+
+    def close(self):
+        """Print what is still queued (waits at most 3 s)."""
+        self.q.put(None)
+        self.thread.join(3)
+
+
+# --------------------------------------------------------------------------- #
 # Child
 # --------------------------------------------------------------------------- #
 class Child:
@@ -2139,6 +2431,7 @@ class Child:
         # money management + statistics: fresh per process, never shared
         self.reset_stats()
 
+        self.audit = ExecutionAudit()  # kept across the purchase-failure reset
         self.reporter = Reporter(self)
         self.best = None  # BestFollower, only in mode "best"
 
@@ -2166,6 +2459,13 @@ class Child:
         in a row clear the win/loss record (counts and the broadcast recent trades)
         so other nodes see this child as warming up. Stake, martingale step, P&L,
         min bankroll, unresolved count, streaks and the inversion state are kept."""
+        order = self.pending_order
+        if order is not None:
+            self.audit.discard(order["audit_key"])
+            if self.feed is not None:  # subscribers: there is no trade to compare with
+                self.feed.publish(
+                    {"type": "result", "signal_id": order["signal_id"], "status": "no_trade"}
+                )
         self.release()
         self.buy_failures += 1
         if self.buy_failures >= BUY_FAIL_LIMIT:
@@ -2331,10 +2631,17 @@ class Child:
 
     # ---------------------------------------------------------- parent feed
     async def on_source_message(self, msg):
-        if msg.get("type") == "signal":
+        kind = msg.get("type")
+        if kind == "signal":
+            self.audit.source_signal(self.source)
             await self.on_signal(msg)
+        elif kind == "result":
+            self.audit.source_result(self.source, msg)
+        elif kind in ("metrics", "hello"):
+            self.audit.source_metrics(self.source, msg.get("metrics"))
 
     async def on_signal(self, ev):
+        received = time.time()
         signal = ev.get("contract")
         symbol = ev.get("symbol")
         if self.stop.is_set() or signal not in ("CALL", "PUT") or not symbol:
@@ -2363,6 +2670,10 @@ class Child:
         if STAKE_MODE == "fixed":
             self.stake = stake  # keeps the bankroll maths on the stake used
 
+        signal_id = uuid.uuid4().hex[:12]  # id of the signal WE broadcast
+        audit_key = self.audit.start(ev.get("_leader") or self.source, ev)
+
+        hop = len(ev.get("via") or []) + 1  # copies between the parent and us
         # Flag first, send second: no window for a duplicate order.
         self.busy = True
         self.contract_id = None
@@ -2374,12 +2685,21 @@ class Child:
             "inverted": inverted,  # fixed now, never derived from the outcome
             "symbol": symbol,
             "stake": stake,
+            "signal_id": signal_id,
+            "audit_key": audit_key,
+            "timing": {
+                "hop": hop,
+                "relay_ms": (received - ev["ts"]) * 1000 if ev.get("ts") else None,
+            },
             "leader": ev.get("_leader"),  # best mode: the node that was copied
             "leader_note": ev.get("_leader_note"),
             # the inversion engine this trade was decided with: its result goes back
             # into THAT engine even if the best-mode context has changed meanwhile
             "engine": self.inversion if use_engine else None,
         }
+        timing = self.pending_order["timing"]
+        timing["sent_at"] = time.time()
+        timing["prepare_ms"] = (timing["sent_at"] - received) * 1000
         try:
             await self.send(
                 {
@@ -2404,6 +2724,7 @@ class Child:
         self.feed.publish(
             {
                 "type": "signal",
+                "signal_id": signal_id,
                 "symbol": symbol,
                 "contract": signal,
                 "from": self.name,
@@ -2427,6 +2748,9 @@ class Child:
             print("[Child] buy response had no contract ID")
             self.purchase_failed("buy response had no contract ID")
             return
+        timing = (self.pending_order or {}).get("timing")
+        if timing and timing.get("sent_at"):
+            timing["ack_ms"] = (time.time() - timing["sent_at"]) * 1000
         self.buy_failures = 0  # a purchase went through: the failure run is over
         self.contract_id = int(cid)
         self.orders[self.contract_id] = self.pending_order
@@ -2469,6 +2793,19 @@ class Child:
 
             self.tp_reached = TARGET_PL is not None and self.net_pl >= TARGET_PL
             self.reporter.resolved(poc, cid, status, profit, order)
+            if order is not None:
+                facts = dict(trade_facts(poc), timing=order.get("timing"))
+                if self.feed is not None:  # for the children copying this one
+                    self.feed.publish(
+                        dict(
+                            facts,
+                            type="result",
+                            signal_id=order["signal_id"],
+                            symbol=order["symbol"],
+                            contract=order["signal"],
+                        )
+                    )
+                self.audit.own_result(order["audit_key"], order, facts)
 
             if self.tp_reached:
                 print(
@@ -2504,6 +2841,7 @@ class Child:
         """Never stay locked on a contract that does not resolve."""
         while True:
             await asyncio.sleep(2)
+            self.audit.expire()
             if not self.busy or self.ws is None:
                 continue
             if time.monotonic() - self.busy_since < BUSY_TIMEOUT_S:
@@ -2677,6 +3015,15 @@ class Child:
             delay = min(delay * 2, 15)
 
     async def run(self):
+        console = sys.stdout
+        sys.stdout = BackgroundStdout(console)
+        try:
+            await self._run()
+        finally:
+            sys.stdout.close()
+            sys.stdout = console
+
+    async def _run(self):
         self.stop = asyncio.Event()
         self.feed = FeedServer(self)
         self.best = BestFollower(self) if BEST_MODE else None
@@ -2733,7 +3080,14 @@ class Child:
         ]
         try:
             await self.stop.wait()
+            end = time.monotonic() + AUDIT_STOP_WAIT_S
+            while self.audit.waiting() and time.monotonic() < end:
+                await asyncio.sleep(0.1)
         finally:
+            self.audit.expire(force=True)
+            print("[Audit] Session totals:")
+            print(self.audit.summary())
+            await self.feed.drain()
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
