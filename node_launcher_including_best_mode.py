@@ -22,6 +22,8 @@ What it automates (the manual procedure):
      The plan is checked before anything starts: no two best / lock children may
      share a configuration (mode + window), and every window must be within the
      child's 1-200 limit, or the launcher refuses.
+     A node that is already running (its name is on the ladder) is skipped, reported
+     as "already running - skipped", and the launcher moves on to the next one.
   3. switch the API credentials every 5 nodes (PAT_TOKEN + APP_ID) so no single
      credential set serves more than 5 nodes (Deriv rate limiting)
 
@@ -57,7 +59,7 @@ Options:
                        run best mode, 0 to 1 (default 0.5; rounded up)
     --best-start N     window N of the first best child (default 20)
     --best-step N      N grows by this much for each following best child (default 5)
-    --best-min-rate P  minimum win rate in percent, 0-100, for the best children (default 60;
+    --best-min-rate P  minimum win rate in percent, 0-100, for the best children (default 50;
                        0 = no minimum). Passed on the command line so no child asks for it
     --lock-count N     lock-in children after the best ones, N = best-start, best-start +
                        best-step, ... again (default: as many as best children; 0 = none)
@@ -67,7 +69,9 @@ Options:
     --delay S          seconds to wait after each node is up (default 5)
     --timeout S        seconds to wait for a child to appear on the ladder (default 90)
     --parent-timeout S seconds to wait for the parent (default 180)
-    --skip-parent      do not start the parent (it must already be running)
+    --skip-parent      do not start the parent: stop with an error if it is NOT running
+                       (without this option a running parent is skipped too, and a
+                       missing one is started)
     --logs             run the nodes in the background with log files, not new windows
     --dry-run          print the plan only
 """
@@ -266,7 +270,7 @@ def main():
     ap.add_argument("--best-share", type=float, default=0.5)
     ap.add_argument("--best-start", type=int, default=20)
     ap.add_argument("--best-step", type=int, default=5)
-    ap.add_argument("--best-min-rate", default="60")
+    ap.add_argument("--best-min-rate", default="50")
     ap.add_argument("--lock-count", type=int, default=None)
     ap.add_argument("--lock-trades", type=int, default=5)
     ap.add_argument("--tp", default="none")
@@ -339,24 +343,15 @@ def main():
     preflight_auth()
     py = a.python
 
-    # A name that is already on the ladder belongs to a node from an earlier launch that
-    # is still running. The new child with that name would refuse to start ("The name
-    # ... is already on the ladder"), yet wait_for() would see the OLD node and report
-    # the new one as up. So stop here, before anything is started.
-    running = list_nodes(py, child)
-    if running:
-        planned = {p[0] for p in plan[1:]} | ({PARENT_NAME} if not a.skip_parent else set())
-        clash = sorted(planned & running)
-        if clash:
-            sys.exit(
-                "\nThese nodes are ALREADY running (left over from an earlier launch): "
-                + ", ".join(clash)
-                + ".\nClose their windows (or stop that launcher with Ctrl+C), check with "
-                f"'python {child.name} --list' that the ladder is empty, then run again.\n"
-                "To start a second set next to them instead, use another --prefix "
-                "(and --skip-parent)."
-            )
+    # A name that is already on the ladder belongs to a node that is still running (from
+    # an earlier launch). Starting a second one would be refused by the child ("The name
+    # ... is already on the ladder"), yet wait_for() would see the OLD node and report the
+    # new one as up. So each node is checked against the live ladder right before it is
+    # started: a node that is already running is skipped, reported, and the launcher moves
+    # on to the next one (it still counts as part of the chain: the next node subscribes
+    # to it by name).
     procs = []
+    skipped = []
     last_set = -1
 
     def env_for(k):
@@ -369,13 +364,14 @@ def main():
             if k != last_set:
                 print(f"\n== credential set {k + 1}/{needed} (APP_ID {creds[k][1]}) ==")
                 last_set = k
+            names = list_nodes(py, child)  # the live ladder (None: parent not reachable)
+            if names is not None and name in names:
+                print(f"  {name}: already running - skipped")
+                skipped.append(name)
+                continue
+            if index == 0 and a.skip_parent:
+                sys.exit("--skip-parent was given but no running parent was found.")
             if index == 0:
-                if a.skip_parent:
-                    names = list_nodes(py, child)
-                    if not names or PARENT_NAME not in names:
-                        sys.exit("--skip-parent was given but no running parent was found.")
-                    print(f"  {name}: already running")
-                    continue
                 argv = [py, str(master)] + shlex.split(a.master_args, posix=not IS_WINDOWS)
                 limit = a.parent_timeout
             elif child_mode in ("best", "lock"):
@@ -409,7 +405,10 @@ def main():
         stop(procs, use_logs)
         return
 
-    print(f"\nAll {a.total} nodes are up: " + " -> ".join(p[0] for p in plan))
+    summary = f"\nDone: {len(procs)} node(s) started"
+    if skipped:
+        summary += f", {len(skipped)} already running and skipped ({', '.join(skipped)})"
+    print(summary + ".\nChain: " + " -> ".join(p[0] for p in plan))
     if not use_logs:
         print("Each node runs in its own window; close a window to stop that node.")
         return

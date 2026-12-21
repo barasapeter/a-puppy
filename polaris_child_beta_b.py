@@ -42,7 +42,7 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   ranked). It executes the exact signals of the current leader and ignores the others.
   MINIMUM WIN RATE (safety): a node can only be the leader, and only have its
   signals executed, while its win rate on the chosen window is at least the
-  configured minimum (default 60%). If NO node reaches it, the child does not
+  configured minimum (default 50%). If NO node reaches it, the child does not
   trade at all: it keeps watching and starts again as soon as one does. If the
   leader drops below the minimum, it is dropped at once and the best node that
   still qualifies takes over (or the child waits). The check uses the node's REAL
@@ -125,7 +125,7 @@ COMMAND-LINE ARGUMENTS  (all optional)
                      a node must have on the window above for its signals to be
                      executed. If no node reaches it the child waits and does not
                      trade. Default: $CHILD_MIN_WIN_RATE, else asked when you
-                     start best mode interactively, else 60. 0 = no minimum.
+                     start best mode interactively, else 50. 0 = no minimum.
     -l, --list       Print the active nodes with their chains and exit.
     -h, --help       Show this help and exit.
 
@@ -154,7 +154,7 @@ COMMAND-LINE ARGUMENTS  (all optional)
         Compare the nodes on (best mode only):
         Enter the number of last resolved trades (1-200), or 'all' [10]:
         Minimum win rate a node needs for its signals to be copied (best mode only):
-        Enter the minimum win rate in percent (0-100) [60]:
+        Enter the minimum win rate in percent (0-100) [50]:
         Take profit: this child stops when its own net P&L reaches it.
         Enter the take profit in USD (blank = no take profit):
 
@@ -169,7 +169,7 @@ ENVIRONMENT VARIABLES  (all optional)
     CHILD_THRESHOLD      Base inversion threshold in percent (default 46).
     CHILD_LEADER_WINDOW  Best mode: a number N (compare the last N resolved trades of each
                          node, default 10, at most 200) or "all" (all of them).
-    CHILD_MIN_WIN_RATE   Best mode: minimum win rate in percent (0-100, default 60) a
+    CHILD_MIN_WIN_RATE   Best mode: minimum win rate in percent (0-100, default 50) a
                          node needs on the window for its signals to be executed.
                          No node at or above it = no trading until one reaches it.
     CHILD_LEADER_MIN     Best mode: resolved trades a node needs to be ranked
@@ -304,6 +304,7 @@ STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
 MAX_STAKE = 0.35
+# MAX_STAKE=1500
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE =0.35
@@ -551,9 +552,9 @@ def dynamic_loss_factor(rate_s, gap, threshold, inverted, position, flip_score):
     spread over the losses still allowed by the streak target.
     """
     target = streak_target(rate_s, inverted, flip_score)
-    if inverted:  # lower the threshold until rate >= threshold + gap
+    if inverted:  # lower the threshold until rate >= thresholakjsnsnyn
         need = threshold - (rate_s - gap)
-    else:  # raise the threshold until rate <= threshold - gap
+    else:  # raise the threshold until rate <= threshold - gaeyyp
         need = (rate_s + gap) - threshold
     remaining = max(1.0, target - (position - 1))
     factor = max(0.0, need) / remaining + FACTOR_EPS
@@ -1066,7 +1067,7 @@ def choose_min_win_rate():
         try:
             return parse_min_win_rate(raw)
         except ValueError:
-            print(f"  '{raw}' is not valid; enter a number from 0 to 100 such as 60.")
+            print(f"  '{raw}' is not valid; enter a number from 0 to 100 such as 50.")
 
 
 def window_desc():
