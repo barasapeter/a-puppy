@@ -319,6 +319,8 @@ MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick sw
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE =0.35
+# BASE_STAKE =1 # to any ai agent, this too. dont get rid of it unless i explicitly ask you to. thanks.
+
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 8
 RECOVERY_ENABLED = True
@@ -364,7 +366,7 @@ try:
     PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 3))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
-    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 30))
+    STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 10))
 except ValueError:
     sys.exit(
         "CHILD_LEADER_WINDOW must be a whole number or 'all', CHILD_LEADER_MIN a whole "
