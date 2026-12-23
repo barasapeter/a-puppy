@@ -19,7 +19,7 @@ import aiohttp
 BASE_URL = "https://api.derivws.com/trading/v1/options"
 ENV_FILE = ".env"
 
-AUTO_RESET_THRESHOLD = Decimal("12000")
+AUTO_RESET_THRESHOLD = Decimal("10000")
 AUTO_RESET_INTERVAL = 5
 
 MAX_CONCURRENT_REQUESTS = 10
@@ -966,7 +966,7 @@ async def select_mode():
     print("     Original behaviour: select accounts and confirm.")
 
     print("\n  2. Automatic mode")
-    print("     Automatically reset accounts below 7,000.")
+    print("     Automatically reset accounts below 10,000.")
 
     while True:
 
