@@ -315,7 +315,7 @@ STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
 MAX_STAKE = 0.35
-# MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
+MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE =0.35
@@ -356,12 +356,12 @@ try:
     # when its effective win rate is MORE than SWITCH_MARGIN percentage points above
     # the leader's. The top SAMPLE_TOP nodes are sampled to report how bunched up
     # the leading pack is. 0 = off (old behaviour: any lead switches).
-    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 7))
+    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 2))
     SAMPLE_TOP = int(os.environ.get("CHILD_SAMPLE_TOP", 5))
     # [PIN] a pinned former leader is only kept while it is still within the top
     # PIN_MAX_POS positions; below that the pin is overridden and the child moves
     # to the real leader at once.
-    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 7))
+    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 3))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
     STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 30))
