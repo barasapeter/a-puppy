@@ -88,6 +88,12 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   copied sends none (a parent or child without this feature), the prices are
   UNVERIFIED and win / loss is read from its metrics when unambiguous.
   UNVERIFIED trades are counted apart and left out of the percentages.
+* CHAIN BYPASS (modes "copy" and "adaptive"): if the node this child subscribes
+  to is STALE (a node below it resolved a trade and it resolved none for
+  CHILD_STALE_AFTER seconds), the child temporarily copies the nearest active
+  node further down its chain (towards the parent). It returns to its own source
+  as soon as that source, or a nearer node, resolves a trade again. The ladder
+  registration does not change. CHILD_STALE_AFTER=0 turns the bypass off.
 * REPORTING: one compact report per resolved trade, plus a one-line status such
   as "[Parent Active] Waiting for signal...".
 
@@ -201,6 +207,7 @@ ENVIRONMENT VARIABLES  (all optional)
                          resolved a trade for this long while the rest of the network
                          kept moving is STALE: it is deranked (it can neither lead nor
                          be copied) until it resolves a trade again.
+                         Copy / adaptive mode: the same seconds drive CHAIN BYPASS.
     CHILD_LOSER_MAX      Best mode: a node whose win rate on the window is at or
                          below this percent is a strong loser and is
                          copied through the adaptive inversion model (default 20;
@@ -2275,6 +2282,181 @@ class BestFollower:
                 print(f"[LOCK] {self.board.lock_text()}")
 
 
+class ChainBypass:
+    """Modes "copy" / "adaptive": keeps the chain moving past a stale node.
+
+    Watches every node between this child and the parent. Signals are executed
+    from ONE of them, child.active: the child's own source while it moves,
+    otherwise the nearest node below it that does.
+
+    A node is STALE when a node below it resolved a trade and it has not resolved
+    one for STALE_AFTER seconds since. A quiet market therefore makes nobody
+    stale, and the parent (nothing below it) is never stale."""
+
+    CHECK_S = 0.5  # how often the chain is re-checked without new messages
+    SAME_TRADE_S = 2.0  # reports this close together can arrive in any order
+
+    def __init__(self, child, path):
+        self.c = child
+        self.links = {}  # node -> the node it subscribes to (kept if it leaves)
+        self.urls = {"parent": PARENT_URL}
+        self.tasks = {}  # node -> its feed task
+        self.connected = set()
+        self.sig = {}  # node -> fingerprint of its last resolved trades
+        self.moved = {}  # node -> when it last resolved a trade (monotonic)
+        self.behind = {}  # node -> since when it has owed a trade
+        for below, node in zip(path, path[1:]):
+            self._link(node, below)
+
+    def _link(self, node, below):
+        if node != "parent" and NAME_RE.match(str(below)) and below != node:
+            self.links[node] = below
+
+    def chain(self):
+        """The child's normal chain, nearest first: source, ..., parent."""
+        chain = [self.c.source]
+        while chain[-1] != "parent":
+            below = self.links.get(chain[-1], "parent")
+            if below in chain or below == self.c.name:
+                below = "parent"
+            chain.append(below)
+        return chain
+
+    # ------------------------------------------------------------ discovery
+    async def run(self):
+        refreshed = 0.0
+        try:
+            while True:
+                if time.monotonic() - refreshed >= BEST_REFRESH_S:
+                    try:
+                        self.sync(await fetch_nodes())
+                    except Exception:
+                        pass  # ladder unreachable: keep what we have
+                    refreshed = time.monotonic()
+                self.follow()
+                self.choose()
+                await asyncio.sleep(self.CHECK_S)
+        finally:
+            for task in self.tasks.values():
+                task.cancel()
+            await asyncio.gather(*self.tasks.values(), return_exceptions=True)
+
+    def sync(self, nodes):
+        for n in nodes:
+            name, path = n["name"], n.get("path") or []
+            if name != "parent":
+                self.urls[name] = f"ws://{n['host']}:{n['port']}"
+                if len(path) >= 2:
+                    self._link(name, path[-2])
+
+    def follow(self):
+        """Hold one feed open to every node of the chain."""
+        for name in self.chain():
+            if name in self.urls and name not in self.tasks:
+                self.tasks[name] = asyncio.create_task(self.peer_loop(name))
+
+    async def peer_loop(self, name):
+        delay = 1
+        while True:
+            try:
+                async with websockets.connect(
+                    self.urls[name], open_timeout=10, ping_interval=20, ping_timeout=20
+                ) as ws:
+                    await ws.send(dumps({"token": FEED_TOKEN, "name": self.c.name}))
+                    self.connected.add(name)
+                    self._connection_changed(name)
+                    delay = 1
+                    async for raw in ws:
+                        await self.on_message(name, loads(raw))
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                pass
+            finally:
+                self.connected.discard(name)
+            self._connection_changed(name)
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 10)
+
+    def _connection_changed(self, name):
+        if name == self.c.active:
+            self.c.source_connected = name in self.connected
+            if not self.c.busy:
+                self.c.show_idle()
+
+    # ------------------------------------------------------------- real time
+    def _note_metrics(self, name, metrics):
+        """Note a resolved trade. A hello, a repeat or a cleared record is none."""
+        if not isinstance(metrics, dict):
+            return
+        # a best / lock node has no fixed source: use the one it copies right now
+        if name not in self.links or metrics.get("mode") in ("best", "lock"):
+            self._link(name, metrics.get("copying"))
+        recent = metrics.get("recent")
+        if not isinstance(recent, list):
+            return
+        sig = (metrics.get("wins"), metrics.get("losses"), str(recent[-3:]))
+        first = name not in self.sig
+        changed = self.sig.get(name) != sig
+        self.sig[name] = sig
+        if first or not changed or not recent:
+            return
+        now = time.monotonic()
+        self.moved[name] = now
+        self.behind.pop(name, None)
+        # every node above this one now owes a trade
+        chain = self.chain()
+        if name in chain:
+            for above in chain[: chain.index(name)]:
+                if now - self.moved.get(above, float("-inf")) > self.SAME_TRADE_S:
+                    self.behind.setdefault(above, now)
+
+    def stale(self, name):
+        since = self.behind.get(name)
+        return since is not None and time.monotonic() - since > STALE_AFTER
+
+    def choose(self):
+        """Pick the node to copy: the nearest one in the chain that is not stale."""
+        chain = self.chain()
+        target = next(
+            (
+                n for n in chain
+                if not self.stale(n) and (n == chain[0] or n in self.connected)
+            ),
+            None,
+        )
+        if target is None or target == self.c.active:
+            return  # nothing to change, or nothing better: wait
+        old, self.c.active = self.c.active, target
+        if target == self.c.source:
+            print(f"[Bypass] {self.c.source} is moving again: back to the normal chain")
+        elif chain.index(target) > (chain.index(old) if old in chain else 0):
+            print(f"[Bypass] {old} is STALE: skipping down to {target}")
+        else:
+            print(f"[Bypass] {target} is moving again: moving back up from {old}")
+        self.c.source_connected = target in self.connected
+        if self.c.feed is not None:  # tell subscribers whom this child copies now
+            self.c.feed.publish({"type": "metrics", "metrics": self.c.live_metrics()})
+        if not self.c.busy:
+            self.c.show_idle()
+
+    async def on_message(self, name, msg):
+        kind = msg.get("type")
+        if kind == "result":
+            self.c.audit.source_result(name, msg)
+            return
+        if kind not in ("hello", "metrics", "signal"):
+            return
+        if kind == "signal":
+            self.c.audit.source_signal(name)
+        else:
+            self.c.audit.source_metrics(name, msg.get("metrics"))
+        self._note_metrics(name, msg.get("metrics"))
+        self.choose()  # switch BEFORE the signal is judged
+        if kind == "signal" and name == self.c.active:
+            await self.c.on_signal(msg)
+
+
 class FeedServer:
     """This child's own live feed: broadcasts the signals this child executes,
     so other children can subscribe to it. It listens on a free port that is
@@ -2413,6 +2595,7 @@ class Child:
     def __init__(self, name, source):
         self.name = name
         self.source = source  # "parent" or the name of another child
+        self.active = source  # the node copied right now (differs during a bypass)
         self.step = None  # position on the ladder, assigned at registration
         self.feed = None  # this child's own FeedServer
         self.source_url = None  # last known address of the source
@@ -2505,7 +2688,7 @@ class Child:
     def tag(self):
         if self.best is not None:
             return "Lock" if LOCKIN_MODE else "Best"
-        return "Parent" if self.source == "parent" else self.source
+        return "Parent" if self.active == "parent" else self.active
 
     def live_metrics(self):
         """This node's live performance, broadcast with every signal, whenever a
@@ -2534,7 +2717,7 @@ class Child:
         """The node this child copies at this moment (None = nobody)."""
         if self.best is not None:
             return self.best.board.copied
-        return self.source if self.source and self.source != "*" else None
+        return self.active if self.active and self.active != "*" else None
 
     def note_resolved(self, status, profit):
         """Record one resolved trade and broadcast the updated metrics."""
@@ -2673,7 +2856,7 @@ class Child:
             self.stake = stake  # keeps the bankroll maths on the stake used
 
         signal_id = uuid.uuid4().hex[:12]  # id of the signal WE broadcast
-        audit_key = self.audit.start(ev.get("_leader") or self.source, ev)
+        audit_key = self.audit.start(ev.get("_leader") or self.active, ev)
 
         hop = len(ev.get("via") or []) + 1  # copies between the parent and us
         # Flag first, send second: no window for a duplicate order.
@@ -3074,10 +3257,13 @@ class Child:
             f"other children can subscribe to '{self.name}'"
         )
         self.set_state(f"[{self.tag()} Offline] Connecting...")
+        follower = self.best.run() if self.best else (
+            ChainBypass(self, reply["path"]).run() if STALE_AFTER > 0 else self.source_loop()
+        )
         tasks = [
             registry,
             asyncio.create_task(self.deriv_loop()),
-            asyncio.create_task(self.best.run() if self.best else self.source_loop()),
+            asyncio.create_task(follower),
             asyncio.create_task(self.watchdog()),
         ]
         try:
