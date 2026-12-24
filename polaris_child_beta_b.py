@@ -90,10 +90,10 @@ can follow the BEST PERFORMER across all running nodes (see BEST PERFORMER).
   UNVERIFIED trades are counted apart and left out of the percentages.
 * CHAIN BYPASS (modes "copy" and "adaptive"): if the node this child subscribes
   to is STALE (a node below it resolved a trade and it resolved none for
-  CHILD_STALE_AFTER seconds), the child temporarily copies the nearest active
+  CHILD_BYPASS_AFTER seconds, default 4), the child temporarily copies the nearest active
   node further down its chain (towards the parent). It returns to its own source
   as soon as that source, or a nearer node, resolves a trade again. The ladder
-  registration does not change. CHILD_STALE_AFTER=0 turns the bypass off.
+  registration does not change. CHILD_BYPASS_AFTER=0 turns the bypass off.
 * REPORTING: one compact report per resolved trade, plus a one-line status such
   as "[Parent Active] Waiting for signal...".
 
@@ -207,7 +207,8 @@ ENVIRONMENT VARIABLES  (all optional)
                          resolved a trade for this long while the rest of the network
                          kept moving is STALE: it is deranked (it can neither lead nor
                          be copied) until it resolves a trade again.
-                         Copy / adaptive mode: the same seconds drive CHAIN BYPASS.
+    CHILD_BYPASS_AFTER   Copy / adaptive mode: seconds (default 4, 0 = off) the
+                         copied node may owe a trade before CHAIN BYPASS skips it.
     CHILD_LOSER_MAX      Best mode: a node whose win rate on the window is at or
                          below this percent is a strong loser and is
                          copied through the adaptive inversion model (default 20;
@@ -340,6 +341,8 @@ MAX_SESSION_LOSS = None  # e.g. 300.0: stop this child once its net P&L <= -300
 MAX_EVENT_AGE_S = 5.0  # ignore signals older than this (None = off);
 #                       needs synced clocks if the parent is on another machine
 BUSY_TIMEOUT_S = 30.0  # unresolved contract: query its status, then give up
+# chain bypass: skip the copied node when it has not resolved a trade for this long
+BYPASS_AFTER = float(os.environ.get("CHILD_BYPASS_AFTER", 4))
 # [PURCHASE FAILURES] this many purchases in a row that fail (API error on the buy,
 # order could not be sent, no answer, no contract id) wipe the child's whole trade
 # history and restart it from scratch. A successful purchase resets the count.
@@ -2290,7 +2293,7 @@ class ChainBypass:
     otherwise the nearest node below it that does.
 
     A node is STALE when a node below it resolved a trade and it has not resolved
-    one for STALE_AFTER seconds since. A quiet market therefore makes nobody
+    one for BYPASS_AFTER seconds since. A quiet market therefore makes nobody
     stale, and the parent (nothing below it) is never stale."""
 
     CHECK_S = 0.5  # how often the chain is re-checked without new messages
@@ -2413,7 +2416,7 @@ class ChainBypass:
 
     def stale(self, name):
         since = self.behind.get(name)
-        return since is not None and time.monotonic() - since > STALE_AFTER
+        return since is not None and time.monotonic() - since > BYPASS_AFTER
 
     def choose(self):
         """Pick the node to copy: the nearest one in the chain that is not stale."""
@@ -3258,7 +3261,7 @@ class Child:
         )
         self.set_state(f"[{self.tag()} Offline] Connecting...")
         follower = self.best.run() if self.best else (
-            ChainBypass(self, reply["path"]).run() if STALE_AFTER > 0 else self.source_loop()
+            ChainBypass(self, reply["path"]).run() if BYPASS_AFTER > 0 else self.source_loop()
         )
         tasks = [
             registry,
