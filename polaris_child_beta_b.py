@@ -368,12 +368,12 @@ try:
     # when its effective win rate is MORE than SWITCH_MARGIN percentage points above
     # the leader's. The top SAMPLE_TOP nodes are sampled to report how bunched up
     # the leading pack is. 0 = off (old behaviour: any lead switches).
-    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 2))
+    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 1))
     SAMPLE_TOP = int(os.environ.get("CHILD_SAMPLE_TOP", 5))
     # [PIN] a pinned former leader is only kept while it is still within the top
     # PIN_MAX_POS positions; below that the pin is overridden and the child moves
     # to the real leader at once.
-    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 3))
+    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 2))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
     STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 10))
@@ -390,7 +390,7 @@ except ValueError:
 BEST_SETTLE_MAX_S = 2.0
 BEST_REFRESH_S = 3.0  # how often the list of running nodes is re-read
 BEST_SHOW_IGNORED = True  # print a line for each signal ignored (from a non-leader)
-BEST_HISTORY_MAX = 50  # most W/L letters shown per node in the report
+BEST_HISTORY_MAX = 200  # most W/L letters shown per node in the report
 BEST_WARMUP_S = 6.0  # wait this long for every node to report before the first decision
 BROADCAST_RECENT = 200  # resolved trades every node keeps and sends (max window)
 BEST_MODE = False  # set in main(): True for "best" AND "lock" (lock is a best-mode variant)
