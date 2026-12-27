@@ -345,7 +345,7 @@ STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
 MAX_STAKE = 0.35
-# MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
+MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
 if os.environ.get("CHILD_MAX_STAKE"):  # per-node override, set by the launcher
     MAX_STAKE = float(os.environ["CHILD_MAX_STAKE"])
 
@@ -1445,7 +1445,7 @@ def _percent(value):
 
 # [LOSS RUN] best / lock: a node with MORE than this many consecutive losses inside
 # the comparison window is de-ranked at once, locked nodes included (0 = off)
-MAX_LOSS_RUN = int(os.environ.get("CHILD_MAX_LOSS_RUN", 3))
+MAX_LOSS_RUN = int(os.environ.get("CHILD_MAX_LOSS_RUN", 5))
 
 
 def longest_loss_run(recent):

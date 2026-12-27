@@ -348,7 +348,7 @@ def main():
     ap.add_argument("--lock-trades", type=int, default=5)
     ap.add_argument("--all-adaptive", action="store_true")
     ap.add_argument("--last-best", action="store_true")
-    ap.add_argument("--last-window", type=int, default=100)
+    ap.add_argument("--last-window", type=int, default=80)
     ap.add_argument("--last-min-rate", default="55")
     ap.add_argument("--last-tp", default="30")
     ap.add_argument("--last-max-stake", type=float, default=1500)
