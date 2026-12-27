@@ -244,6 +244,8 @@ its own terminal. A child can only subscribe to a node that is already running.
 # still observing to filter noise.
 import argparse
 import asyncio
+import functools
+import gc
 import json
 import math
 import os
@@ -265,6 +267,26 @@ for _stream in (sys.stdout, sys.stderr):
 import websockets
 
 from auth import get_ws_url
+
+
+# [SPEED] no per-message compression (it costs time on every small message)
+ws_connect = functools.partial(websockets.connect, compression=None)
+ws_serve = functools.partial(websockets.serve, compression=None)
+
+
+def tune_runtime():
+    """[SPEED] Fewer garbage-collector pauses; faster event loop if installed."""
+    gc.collect()
+    gc.freeze()  # start-up objects are never scanned again
+    gc.set_threshold(50000, 20, 100)
+    try:  # optional: pip install winloop (Windows) / uvloop (Linux)
+        if sys.platform == "win32":
+            import winloop as fastloop
+        else:
+            import uvloop as fastloop
+        asyncio.set_event_loop_policy(fastloop.EventLoopPolicy())
+    except ImportError:
+        pass
 
 try:  # optional speed-up: pip install orjson
     import orjson
@@ -323,7 +345,9 @@ STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
 MAX_STAKE = 0.35
-MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
+# MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
+if os.environ.get("CHILD_MAX_STAKE"):  # per-node override, set by the launcher
+    MAX_STAKE = float(os.environ["CHILD_MAX_STAKE"])
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE =0.35
@@ -1209,7 +1233,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
 async def fetch_nodes(timeout=5):
     """Ask the parent for the live list of nodes (each with its full chain)."""
-    async with websockets.connect(PARENT_URL, open_timeout=timeout) as ws:
+    async with ws_connect(PARENT_URL, open_timeout=timeout) as ws:
         await ws.send(
             dumps({"token": FEED_TOKEN, "role": "registry", "op": "list"})
         )
@@ -1406,6 +1430,18 @@ def config_fingerprint():
     }
 
 
+@functools.lru_cache(maxsize=65536)
+def _ratio(wins, total):
+    """[SPEED] Fraction(wins, total), built once per distinct pair."""
+    return Fraction(wins, total)
+
+
+@functools.lru_cache(maxsize=16)
+def _percent(value):
+    """[SPEED] A percentage setting as an exact fraction, parsed once."""
+    return Fraction(str(value)) / 100
+
+
 class LeaderBoard:
     """Ranks every running node by its EFFECTIVE win rate over its last
     LEADER_WINDOW resolved trades (or over ALL of them), using the live results
@@ -1416,6 +1452,7 @@ class LeaderBoard:
     that often, so it counts as 100% minus its rate."""
 
     def __init__(self, me):
+        self._rows = None  # [SPEED] cached ranking
         self.me = me
         # name -> recent [(won, profit)], cumulative wins/losses/net_pl, mode, step,
         # connected, descendant (its chain includes this child) and echo (its
@@ -1441,6 +1478,7 @@ class LeaderBoard:
         self.resumed_at = None  # when the network last started moving after a quiet spell
 
     def _peer(self, name):
+        self._rows = None  # [SPEED] callers of _peer() change node data
         return self.peers.setdefault(
             name,
             {
@@ -1607,6 +1645,7 @@ class LeaderBoard:
         return None
 
     def forget(self, name):
+        self._rows = None
         self.peers.pop(name, None)
 
     def window(self, name):
@@ -1643,7 +1682,8 @@ class LeaderBoard:
         total = wins + losses
         if not total:
             return False
-        return Fraction(wins, total) >= Fraction(str(MIN_WIN_RATE)) / 100
+        need = _percent(MIN_WIN_RATE)  # wins / total >= need, in whole numbers
+        return wins * need.denominator >= need.numerator * total
 
     def usable(self, name):
         """The node may be copied right now: ranked AND above the minimum win rate."""
@@ -1680,17 +1720,25 @@ class LeaderBoard:
         )
 
     def ranking(self):
+        """Cached _build_ranking(): it depends only on the node data, so it is
+        rebuilt only after that data changed."""
+        if self._rows is None:
+            self._rows = self._build_ranking()
+        return list(self._rows)
+
+    def _build_ranking(self):
         """Eligible nodes, strongest first: effective win rate, then plain copies
         before strong losers, then the node closest to the source (a copy of a
         copy adds delay and no information), then window profit, then name."""
-        loser_max = Fraction(str(LOSER_MAX_RATE)) / 100
+        loser_max = _percent(LOSER_MAX_RATE)
+        half = _ratio(1, 2)
         rows = []
         for name in self.peers:
             if not self.eligible(name):
                 continue
             wins, losses, profit = self.window(name)
-            rate = Fraction(wins, wins + losses)
-            invert = LOSER_MAX_RATE > 0 and rate <= loser_max and rate < Fraction(1, 2)
+            rate = _ratio(wins, wins + losses)
+            invert = LOSER_MAX_RATE > 0 and rate <= loser_max and rate < half
             step = self.peers[name]["step"]
             rows.append(
                 {
@@ -1702,7 +1750,7 @@ class LeaderBoard:
                     "invert": invert,
                     "qualifies": self.qualifies(name),
                     "selected": name == SELECTED_NODE,
-                    "effective": 1 - rate if invert else rate,
+                    "effective": _ratio(losses, wins + losses) if invert else rate,
                     "step": step if isinstance(step, int) else 99,
                     "value": -profit if invert else profit,
                 }
@@ -2011,7 +2059,7 @@ class BestFollower:
         delay = 1
         while True:
             try:
-                async with websockets.connect(
+                async with ws_connect(
                     self.urls[name], open_timeout=10, ping_interval=20, ping_timeout=20
                 ) as ws:
                     await ws.send(dumps({"token": FEED_TOKEN, "name": self.c.name}))
@@ -2362,7 +2410,7 @@ class ChainBypass:
         delay = 1
         while True:
             try:
-                async with websockets.connect(
+                async with ws_connect(
                     self.urls[name], open_timeout=10, ping_interval=20, ping_timeout=20
                 ) as ws:
                     await ws.send(dumps({"token": FEED_TOKEN, "name": self.c.name}))
@@ -2473,7 +2521,7 @@ class FeedServer:
         self.port = None
 
     async def start(self):
-        self.server = await websockets.serve(self.handler, FEED_BIND_HOST, 0)
+        self.server = await ws_serve(self.handler, FEED_BIND_HOST, 0)
         self.port = self.server.sockets[0].getsockname()[1]
 
     async def drain(self, timeout=1.0):
@@ -3075,7 +3123,7 @@ class Child:
                     url = await asyncio.to_thread(
                         get_ws_url, account_type=CHILD_ACCOUNT_TYPE
                     )
-                async with websockets.connect(
+                async with ws_connect(
                     url, open_timeout=15, ping_interval=30, ping_timeout=10
                 ) as ws:
                     self.ws = ws
@@ -3140,7 +3188,7 @@ class Child:
         while True:
             try:
                 url = await self.resolve_source_url()
-                async with websockets.connect(
+                async with ws_connect(
                     url, open_timeout=10, ping_interval=20, ping_timeout=20
                 ) as ws:
                     await ws.send(dumps({"token": FEED_TOKEN, "name": self.name}))
@@ -3168,7 +3216,7 @@ class Child:
         delay = 2
         while True:
             try:
-                async with websockets.connect(
+                async with ws_connect(
                     PARENT_URL, open_timeout=10, ping_interval=20, ping_timeout=20
                 ) as ws:
                     await ws.send(
@@ -3469,6 +3517,7 @@ def main():
         print(__doc__)
         return
     try:
+        tune_runtime()
         asyncio.run(amain(args))
     except KeyboardInterrupt:
         print("Stopped")

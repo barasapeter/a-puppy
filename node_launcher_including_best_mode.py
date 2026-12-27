@@ -40,6 +40,7 @@ Usage:
     python launch_nodes.py --skip-parent         the parent is already running
     python launch_nodes.py --logs                no new windows: one log file per node
                                                  (logs/<name>.log); Ctrl+C stops them all
+    python launch_nodes.py --all-adaptive        every child adaptive, chained (no best / lock)
     python launch_nodes.py --mode copy           another mode for the first half
     python launch_nodes.py --best-share 1        ALL the remaining children in best mode
     python launch_nodes.py --best-share 0        no best children (all use --mode)
@@ -65,6 +66,17 @@ Options:
                        best-step, ... again (default: as many as best children; 0 = none)
     --lock-trades K    trades copied per lock for the lock children (default 5)
     --rest-mode M      copy | adaptive for the children left over (default adaptive)
+    --all-adaptive     run EVERY child (second node to the last) in adaptive mode, each
+                       subscribed to the node before it; overrides --mode,
+                       --rest-mode, --best-share and --lock-count
+    --last-best        run the LAST child in best mode; it follows ALL running nodes.
+                       Combine with --all-adaptive. Its own settings:
+    --last-window N    trades it compares, 1-200 (default 120)
+    --last-min-rate P  minimum win rate in percent to copy a node (default 55)
+    --last-tp V        its take profit in USD, or none (default 120)
+    --last-max-stake S its maximum stake in USD (default 1500)
+    --priority P       normal | above | high: process priority of every node on Windows
+                       (default high; on Linux raising it needs root)
     --tp V             take profit for the children, a number or none (default none)
     --delay S          seconds to wait after each node is up (default 5)
     --timeout S        seconds to wait for a child to appear on the ladder (default 90)
@@ -75,10 +87,13 @@ Options:
     --logs             run the nodes in the background with log files, not new windows
     --dry-run          print the plan only
 """
+
+# python node_launcher_including_best_mode.py --all-adaptive --last-best --total n --per-key x
 import argparse
 import math
 import os
 import re
+import runpy
 import shlex
 import subprocess
 import sys
@@ -93,6 +108,63 @@ PAT_RE = re.compile(r"""^\s*#*\s*PAT_TOKEN\s*=\s*['"]?([^\s'"#]+)""")
 APP_RE = re.compile(r"""^\s*#*\s*APP_ID\s*=\s*['"]?([^\s'"#]+)""")
 LADDER_RE = re.compile(r"^\s*\[\d+\]\s+(\S+)\s+step\s+\d+", re.M)
 MAX_WINDOW = 200  # the child's limit for a best-mode window (BROADCAST_RECENT)
+
+
+# --------------------------------------------------------------- performance
+NODE_FLAG = "--_node"  # internal: run a bot script inside a boosted process
+PRIORITY_CLASSES = {"normal": 0x20, "above": 0x8000, "high": 0x80}  # Windows values
+NICE_VALUES = {"normal": 0, "above": -5, "high": -10}
+
+
+def boost(priority):
+    """Give THIS process every available CPU core, the chosen priority and (Windows)
+    no background power throttling. Best effort: a failure never stops the node."""
+    try:
+        if IS_WINDOWS:
+            import ctypes
+            from ctypes import wintypes
+
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.GetCurrentProcess.restype = wintypes.HANDLE
+            k32.GetProcessAffinityMask.argtypes = [
+                wintypes.HANDLE, ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(ctypes.c_size_t)]
+            k32.SetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
+            k32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+            k32.SetProcessInformation.argtypes = [
+                wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+            me = k32.GetCurrentProcess()
+
+            mine, system = ctypes.c_size_t(), ctypes.c_size_t()
+            if not (k32.GetProcessAffinityMask(me, ctypes.byref(mine), ctypes.byref(system))
+                    and k32.SetProcessAffinityMask(me, system.value)):
+                print("  note: could not set CPU affinity")
+            if not k32.SetPriorityClass(me, PRIORITY_CLASSES[priority]):
+                print("  note: could not set process priority")
+
+            class Throttling(ctypes.Structure):
+                _fields_ = [("Version", wintypes.ULONG), ("ControlMask", wintypes.ULONG),
+                            ("StateMask", wintypes.ULONG)]
+
+            # ProcessPowerThrottling (4): control execution speed (1), state off (0)
+            state = Throttling(1, 1, 0)
+            k32.SetProcessInformation(me, 4, ctypes.byref(state), ctypes.sizeof(state))
+        else:
+            if hasattr(os, "sched_setaffinity"):
+                os.sched_setaffinity(0, range(os.cpu_count()))
+            if NICE_VALUES[priority] < 0:
+                os.setpriority(os.PRIO_PROCESS, 0, NICE_VALUES[priority])
+    except PermissionError:
+        pass  # Linux without root: keep the normal priority
+    except (OSError, AttributeError, ValueError) as error:
+        print(f"  note: performance boost not fully applied: {error}")
+
+
+def run_node(priority, script, *args):
+    """Boost this process, then run the bot script in it as if started directly."""
+    boost(priority)
+    sys.argv = [script, *args]
+    sys.path[0] = str(Path(script).resolve().parent)
+    runpy.run_path(script, run_name="__main__")
 
 
 # ---------------------------------------------------------------- the split
@@ -273,6 +345,13 @@ def main():
     ap.add_argument("--best-min-rate", default="50")
     ap.add_argument("--lock-count", type=int, default=None)
     ap.add_argument("--lock-trades", type=int, default=5)
+    ap.add_argument("--all-adaptive", action="store_true")
+    ap.add_argument("--last-best", action="store_true")
+    ap.add_argument("--last-window", type=int, default=120)
+    ap.add_argument("--last-min-rate", default="55")
+    ap.add_argument("--last-tp", default="120")
+    ap.add_argument("--last-max-stake", type=float, default=1500)
+    ap.add_argument("--priority", default="high", choices=tuple(PRIORITY_CLASSES))
     ap.add_argument("--tp", default="none")
     ap.add_argument("--delay", type=float, default=5.0)
     ap.add_argument("--timeout", type=float, default=90.0)
@@ -281,6 +360,10 @@ def main():
     ap.add_argument("--logs", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
+
+    if a.all_adaptive:  # every child chained in adaptive mode: no best / lock children
+        a.mode = a.rest_mode = "adaptive"
+        a.best_share, a.lock_count = 0.0, 0
 
     if a.total < 1 or a.per_key < 1:
         sys.exit("--total and --per-key must be at least 1.")
@@ -318,6 +401,9 @@ def main():
     # the plan: (name, source, credential set index, mode, best window)
     plan = build_plan(a.total, a.per_key, a.prefix, a.mode, a.rest_mode,
                       a.best_share, a.best_start, a.best_step, a.lock_count)
+    if a.last_best and a.total > 1:  # launched last, when every other node is up
+        name, _, k, _, _ = plan[-1]
+        plan[-1] = (name, None, k, "best", a.last_window)
     check_plan(plan)
     counts = {}
     for _, _, _, m, _ in plan[1:]:
@@ -325,6 +411,7 @@ def main():
 
     print(f"Plan: {a.total} nodes, {a.per_key} per credential set, {needed} sets used "
           f"({len(creds)} available), TP {a.tp}")
+    print(f"Performance: each node may use all {os.cpu_count()} logical cores, priority {a.priority}")
     print("Children: " + ", ".join(f"{n} {m.upper()}" for m, n in counts.items()))
     for name, source, k, m, window in plan:
         pat, app = creds[k]
@@ -337,6 +424,9 @@ def main():
         kind = "" if m is None else (f"{m} N={window}" if m in ("best", "lock") else m)
         print(f"  {name:<8} {link:<14} {kind:<13} "
               f"set {k + 1}  APP_ID {app}  PAT {mask(pat)}")
+    if a.last_best and a.total > 1:
+        print(f"Last child {plan[-1][0]}: window {a.last_window}, min win rate {a.last_min_rate}%, "
+              f"TP {a.last_tp}, max stake {a.last_max_stake:g}")
     if a.dry_run:
         return
 
@@ -371,6 +461,10 @@ def main():
                 continue
             if index == 0 and a.skip_parent:
                 sys.exit("--skip-parent was given but no running parent was found.")
+            last = a.last_best and index > 0 and index == len(plan) - 1
+            node_env = env_for(k)
+            if last:
+                node_env["CHILD_MAX_STAKE"] = str(a.last_max_stake)
             if index == 0:
                 argv = [py, str(master)] + shlex.split(a.master_args, posix=not IS_WINDOWS)
                 limit = a.parent_timeout
@@ -379,8 +473,9 @@ def main():
                 # make that node its 'selected' one and add one more difference to its
                 # config). -w, -r (and -k for lock) are ALWAYS given: a child that lacks
                 # one asks for it on its console and the launcher would sit waiting.
-                argv = [py, str(child), name, a.tp, "-m", child_mode, "-w", str(window),
-                        "-r", a.best_min_rate]
+                argv = [py, str(child), name, a.last_tp if last else a.tp,
+                        "-m", child_mode, "-w", str(window),
+                        "-r", a.last_min_rate if last else a.best_min_rate]
                 if child_mode == "lock":
                     argv += ["-k", str(a.lock_trades)]
                 argv += shlex.split(a.child_args, posix=not IS_WINDOWS)
@@ -394,7 +489,9 @@ def main():
             else:
                 what = f" ({child_mode}, subscribes to {source})" if source else ""
             print(f"  starting {name}{what} ...", end="", flush=True)
-            proc = spawn(name, argv, env_for(k), use_logs, logs_dir)
+            # argv[1:] is the bot script and its arguments: start it through run_node()
+            argv = [py, str(Path(__file__).resolve()), NODE_FLAG, a.priority] + argv[1:]
+            proc = spawn(name, argv, node_env, use_logs, logs_dir)
             procs.append(proc)
             wait_for(name, py, child, proc, limit)
             print(" up")
@@ -443,4 +540,7 @@ def stop(procs, use_logs):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == [NODE_FLAG]:
+        run_node(*sys.argv[2:])
+    else:
+        main()

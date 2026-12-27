@@ -69,6 +69,8 @@ changes the shape of the outcome distribution, not the expectation.
 """
 
 import asyncio
+import functools
+import gc
 import json
 import math
 import os
@@ -95,6 +97,26 @@ for _stream in (sys.stdout, sys.stderr):
 import websockets
 
 from auth import get_ws_url
+
+
+# [SPEED] no per-message compression (it costs time on every small message)
+ws_connect = functools.partial(websockets.connect, compression=None)
+ws_serve = functools.partial(websockets.serve, compression=None)
+
+
+def tune_runtime():
+    """[SPEED] Fewer garbage-collector pauses; faster event loop if installed."""
+    gc.collect()
+    gc.freeze()  # start-up objects are never scanned again
+    gc.set_threshold(50000, 20, 100)
+    try:  # optional: pip install winloop (Windows) / uvloop (Linux)
+        if sys.platform == "win32":
+            import winloop as fastloop
+        else:
+            import uvloop as fastloop
+        asyncio.set_event_loop_policy(fastloop.EventLoopPolicy())
+    except ImportError:
+        pass
 
 try:  # optional speed-up: pip install orjson
     import orjson
@@ -1732,9 +1754,6 @@ class Bot:
                 original_signal in INVERSE_SIGNAL
                 and self.decide_inversion(direction)
             )
-            inversion_text = self.inversion_decision_text(
-                direction, original_signal, inversion_requested
-            )
             # Apply inversion first, then compare the intended execution
             # with symmetric directional evidence during a long loss run.
             contract_type = (
@@ -1793,6 +1812,10 @@ class Bot:
                     guard,
                 )
 
+            # [SPEED] log text is built after the order has left
+            inversion_text = self.inversion_decision_text(
+                direction, original_signal, inversion_requested
+            )
             note = (
                 f" | [ORDER {contract_type}] stake {self.stake:.2f} {CURRENCY} | "
                 f"step {self.mg_step} | {mode} | {direction}-bias N={decided} | "
@@ -2493,7 +2516,7 @@ class Bot:
         delay = 2
         if PUBLISH_ENABLED:  # [PUBLISH] stays up across Deriv reconnects
             try:
-                await websockets.serve(self.client_handler, PUBLISH_HOST, PUBLISH_PORT)
+                await ws_serve(self.client_handler, PUBLISH_HOST, PUBLISH_PORT)
                 print(
                     f"[PUBLISH] live feed on ws://{PUBLISH_HOST}:{PUBLISH_PORT} "
                     f"(token {'ON' if PUBLISH_TOKEN else 'OFF'})"
@@ -2505,7 +2528,7 @@ class Bot:
                 print("Fetching WebSocket URL...")
                 url = await asyncio.to_thread(get_ws_url, account_type=ACCOUNT_TYPE)
 
-                async with websockets.connect(
+                async with ws_connect(
                     url, open_timeout=15, ping_interval=30, ping_timeout=10
                 ) as ws:
                     self.ws = ws
@@ -2590,6 +2613,7 @@ if __name__ == "__main__":
     console = sys.stdout
     sys.stdout = BackgroundStdout(console)
     try:
+        tune_runtime()
         asyncio.run(Bot().run())
     except KeyboardInterrupt:
         print("Stopped")
