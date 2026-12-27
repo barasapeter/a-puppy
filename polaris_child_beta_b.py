@@ -1422,6 +1422,7 @@ def config_fingerprint():
         "min_win_rate": float(MIN_WIN_RATE),
         "loser_max": float(LOSER_MAX_RATE),
         "stale_after": float(STALE_AFTER),
+        "max_loss_run": MAX_LOSS_RUN,
         "switch_margin": float(SWITCH_MARGIN),
         "pin_max_pos": int(PIN_MAX_POS),
         "sample_top": int(SAMPLE_TOP),
@@ -1440,6 +1441,21 @@ def _ratio(wins, total):
 def _percent(value):
     """[SPEED] A percentage setting as an exact fraction, parsed once."""
     return Fraction(str(value)) / 100
+
+
+# [LOSS RUN] best / lock: a node with MORE than this many consecutive losses inside
+# the comparison window is de-ranked at once, locked nodes included (0 = off)
+MAX_LOSS_RUN = int(os.environ.get("CHILD_MAX_LOSS_RUN", 3))
+
+
+def longest_loss_run(recent):
+    """Longest run of losses in [(won, profit), ...]."""
+    worst = run = 0
+    for won, _ in recent:
+        run = 0 if won else run + 1
+        if run > worst:
+            worst = run
+    return worst
 
 
 class LeaderBoard:
@@ -1531,6 +1547,10 @@ class LeaderBoard:
                 except (TypeError, ValueError, IndexError):
                     continue
             peer["recent"] = recent
+            # counted once per report; "all" = every trade the node still sends
+            peer["loss_run"] = longest_loss_run(
+                recent if LEADER_ALL else recent[-LEADER_WINDOW:]
+            )
         self._note_move(peer)
 
     def _note_move(self, peer):
@@ -1620,6 +1640,13 @@ class LeaderBoard:
             cur = nxt
         return "copy chain too long: " + " -> ".join(seen)
 
+    def loss_run_reason(self, name):
+        """Why the node is de-ranked for its losing run (None = it is not)."""
+        run = self.peers.get(name, {}).get("loss_run", 0)
+        if MAX_LOSS_RUN <= 0 or run <= MAX_LOSS_RUN:
+            return None
+        return f"{run} consecutive losses in the window (max {MAX_LOSS_RUN})"
+
     def exclusion_reason(self, name):
         """Why a node can not be ranked, apart from its trade count (None = it can)."""
         p = self.peers.get(name)
@@ -1636,7 +1663,7 @@ class LeaderBoard:
                 return "best-mode, configuration unknown"
             if p["config"] == config_fingerprint():
                 return "best-mode, same configuration as mine"
-        problem = self.chain_problem(name)
+        problem = self.chain_problem(name) or self.loss_run_reason(name)
         if problem:
             return problem
         lag = self.stale_for(name)
@@ -1696,7 +1723,7 @@ class LeaderBoard:
         that leads back to this child (or is stuck): the lock could never deliver
         another signal, so it is broken."""
         if LOCKIN_MODE and name == self.lock_node:
-            return self.chain_problem(name) is None
+            return self.chain_problem(name) is None and self.loss_run_reason(name) is None
         return self.usable(name)
 
     def lock_trade_done(self):
@@ -1810,12 +1837,13 @@ class LeaderBoard:
         self.override_info = None
         self.lock_events = []
         pin_on = SWITCH_MARGIN > 0 and not LOCKIN_MODE
-        # lock-in: a lock is NEVER released early. It ends only when LOCK_TRADES
+        # lock-in: apart from a copy cycle or a losing run over MAX_LOSS_RUN, a lock is
+        # not released early. It otherwise ends only when LOCK_TRADES
         # executed trades have been copied (lock_trade_done), whatever the locked
         # node's win rate, ranking, stale / offline state or trade record does.
         if LOCKIN_MODE and self.lock_node is not None:
-            problem = self.chain_problem(self.lock_node)
-            if problem:  # a copy cycle would starve both nodes: the only way a lock breaks
+            problem = self.chain_problem(self.lock_node) or self.loss_run_reason(self.lock_node)
+            if problem:  # a copy cycle or a long losing run: the only ways a lock breaks
                 self.lock_events.append(
                     f"Lock on {self.lock_node} BROKEN after {self.lock_done}/{LOCK_TRADES} "
                     f"trade(s): {problem}"
@@ -2212,6 +2240,10 @@ class BestFollower:
             if n in self.board.peers:
                 print(f"[BEST] {n} is moving again; back in the ranking")
         self._stale = stale_now
+        lost_now = {n for n in self.board.peers if self.board.loss_run_reason(n)}
+        for n in sorted(lost_now - getattr(self, "_lost", set())):
+            print(f"[BEST] DERANKED: {n} has {self.board.loss_run_reason(n)}")
+        self._lost = lost_now
         rows, previous, changed = self.board.decide()
         board = self.board
         # a blocked switch (the former leader stays pinned): said once per pair
