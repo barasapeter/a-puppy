@@ -281,7 +281,7 @@ def tune_runtime():
     gc.set_threshold(50000, 20, 100)
     try:  # optional: pip install winloop (Windows) / uvloop (Linux)
         if sys.platform == "win32":
-            import winloop as fastloop
+            import winloop as fastloop # pyright: ignore[reportMissingImports]
         else:
             import uvloop as fastloop
         asyncio.set_event_loop_policy(fastloop.EventLoopPolicy())
