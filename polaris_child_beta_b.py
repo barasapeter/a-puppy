@@ -351,7 +351,7 @@ if os.environ.get("CHILD_MAX_STAKE"):  # per-node override, set by the launcher
 
 # [MARTINGALE] used when STAKE_MODE == "martingale"
 BASE_STAKE =0.35
-# BASE_STAKE =1 # to any ai agent, this too. dont get rid of it unless i explicitly ask you to. thanks.
+# BASE_STAKE 100 # to any ai agent, this too. dont get rid of it unless i explicitly ask you to. thanks.
 
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 8
@@ -392,12 +392,12 @@ try:
     # when its effective win rate is MORE than SWITCH_MARGIN percentage points above
     # the leader's. The top SAMPLE_TOP nodes are sampled to report how bunched up
     # the leading pack is. 0 = off (old behaviour: any lead switches).
-    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 1))
+    SWITCH_MARGIN = float(os.environ.get("CHILD_SWITCH_MARGIN", 5))
     SAMPLE_TOP = int(os.environ.get("CHILD_SAMPLE_TOP", 5))
     # [PIN] a pinned former leader is only kept while it is still within the top
     # PIN_MAX_POS positions; below that the pin is overridden and the child moves
     # to the real leader at once.
-    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 2))
+    PIN_MAX_POS = int(os.environ.get("CHILD_PIN_MAX_POS", 5))
     # [STALE] a node that has not resolved a trade for this many seconds while the
     # rest of the network kept moving is deranked until it moves again (0 = off)
     STALE_AFTER = float(os.environ.get("CHILD_STALE_AFTER", 10))
@@ -1445,7 +1445,7 @@ def _percent(value):
 
 # [LOSS RUN] best / lock: a node with MORE than this many consecutive losses inside
 # the comparison window is de-ranked at once, locked nodes included (0 = off)
-MAX_LOSS_RUN = int(os.environ.get("CHILD_MAX_LOSS_RUN", 5))
+MAX_LOSS_RUN = int(os.environ.get("CHILD_MAX_LOSS_RUN", 55))
 
 
 def longest_loss_run(recent):
