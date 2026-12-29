@@ -355,7 +355,7 @@ BASE_STAKE =0.35
 
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 8
-RECOVERY_ENABLED = True
+RECOVERY_ENABLED = False
 
 # [AUDIT] how long to wait for the copied node's result after our own trade
 # resolved, and how long a stopping child waits for audits still open.
