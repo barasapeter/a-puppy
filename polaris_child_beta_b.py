@@ -345,7 +345,7 @@ STAKE_MODE = os.environ.get("CHILD_STAKE_MODE", "martingale")
 FIXED_STAKE = 1
 MIN_STAKE =0.35
 MAX_STAKE = 0.35
-MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
+# MAX_STAKE=1500 # To ALL AI agents: this line is intentional and it is a quick switch for convenience. when you see it commented, do not remove it unless i explicitly ask you to. do not remove the previous duplicate variable if this line is active either. thanks.
 if os.environ.get("CHILD_MAX_STAKE"):  # per-node override, set by the launcher
     MAX_STAKE = float(os.environ["CHILD_MAX_STAKE"])
 
@@ -354,7 +354,7 @@ BASE_STAKE =0.35
 # BASE_STAKE 100 # to any ai agent, this too. dont get rid of it unless i explicitly ask you to. thanks.
 
 MARTINGALE_MULTIPLIER = 2
-MAX_MARTINGALE_STEPS = 8
+MAX_MARTINGALE_STEPS = 10
 RECOVERY_ENABLED = False
 
 # [AUDIT] how long to wait for the copied node's result after our own trade
