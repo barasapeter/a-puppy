@@ -115,9 +115,15 @@ TARGET_PL = 30000.0
 #                        negative edge, but a failed session can lose up to
 #                        the whole balance (stake is capped by the balance).
 STAKE_MODE = "martingale"
-PAYOUT_RATE = 0.95  # [OVERUNDER] approximate; check against your first demo win (bold mode only)
 PIP_SIZES = {"1HZ100V": 2}  # [OVERUNDER] used only if a tick arrives without pip_size
 BOLD_MAX_SESSION_LOSS = None  # e.g. 300.0: stop the bot once net P&L <= -300
+
+# [AGGRESSIVE] optional overlay on martingale mode (ignored in "bold" mode).
+# After a loss: stake = abs(net loss) + AGGRESSIVE_PROFIT_FACTOR * max profit
+#                       + the normal martingale amount
+# capped by MAX_STAKE and the balance. False = off (original behaviour).
+AGGRESSIVE_RECOVERY = True
+AGGRESSIVE_PROFIT_FACTOR = 1.7  # 1.7 = 170% of the peak net P&L
 
 # [TIMEOUT] unresolved-contract watchdog
 UNRESOLVED_TIMEOUT_TICKS = 10  # ticks after buy confirmation before querying
@@ -170,7 +176,7 @@ REQ_PROPOSAL = {"DIGITOVER": 8001, "DIGITUNDER": 8002}
 
 DIRECTIONS = ("OVER", "UNDER")
 # OVER 4 wins on 5-9, UNDER 5 wins on 0-4: 50% each, no overlap or gap.
-# Changing these also requires changing the digit split in on_tick and PAYOUT_RATE.
+# Changing these also requires changing the digit split in on_tick.
 BARRIERS = {"DIGITOVER": "3", "DIGITUNDER": "7"}
 INVERSE_SIGNAL = {"DIGITUNDER": "DIGITOVER", "DIGITOVER": "DIGITUNDER"}
 
@@ -305,8 +311,6 @@ def validate_adaptive_config():
     # [STAKE]
     if STAKE_MODE not in ("martingale", "bold"):
         raise ValueError('STAKE_MODE must be "martingale" or "bold"')
-    if not (0.0 < PAYOUT_RATE <= 2.0):
-        raise ValueError("PAYOUT_RATE must be in (0, 2]")
     if BOLD_MAX_SESSION_LOSS is not None and BOLD_MAX_SESSION_LOSS <= 0:
         raise ValueError("BOLD_MAX_SESSION_LOSS must be positive or None")
 
@@ -414,6 +418,8 @@ class Bot:
         # money management
         self.stake = BASE_STAKE
         self.mg_step = 0
+        self.payout_rate = None  # lowest rate seen on a real win
+        self.ladder_stake = None  # [AGGRESSIVE] plain martingale amount
         self.balance = None  # [STAKE] last known account balance
 
         # statistics
@@ -1712,8 +1718,10 @@ class Bot:
 
         Capped by MAX_STAKE and the known balance, floored at BASE_STAKE.
         """
+        if self.payout_rate is None:
+            return float(BASE_STAKE)  # no win yet: rate unknown, stay small
         need = max(0.0, TARGET_PL - self.net_pl)
-        stake = math.ceil(round(need / PAYOUT_RATE * 100, 6)) / 100
+        stake = math.ceil(round(need / self.payout_rate * 100, 6)) / 100
         stake = max(float(BASE_STAKE), stake)
         stake = min(stake, MAX_STAKE)
         if self.balance is not None:
@@ -1723,6 +1731,27 @@ class Bot:
             stake = float(BASE_STAKE)
         return stake
 
+    # [AGGRESSIVE] ------------------------------------------------------
+    def aggressive_stake(self):
+        """abs(net loss) + factor * max profit + martingale amount (capped)."""
+        loss = abs(min(0.0, self.net_pl))
+        peak_part = AGGRESSIVE_PROFIT_FACTOR * self.max_pl
+        wanted = round(loss + peak_part + self.ladder_stake, 2)
+        stake = min(wanted, MAX_STAKE)
+        if self.balance is not None:
+            stake = min(stake, max(0.0, self.balance))
+        stake = round(stake, 2)
+        if stake <= 0:
+            stake = float(BASE_STAKE)
+        message = (
+            f"[AGGRESSIVE] Next stake: {stake:.2f} USD = {loss:.2f} (loss) + "
+            f"{peak_part:.2f} ({AGGRESSIVE_PROFIT_FACTOR * 100:.0f}% of max profit "
+            f"{self.max_pl:.2f}) + {self.ladder_stake:.2f} (martingale)"
+            + (f" [capped from {wanted:.2f}]" if stake < wanted else "")
+            + "."
+        )
+        return stake, message
+
     def apply_result(self, status, profit):
         """Update P&L and the stake. Returns an info message.
 
@@ -1730,14 +1759,33 @@ class Bot:
         the win/loss counters). In STAKE_MODE == "bold" the next stake is then
         overridden by the bold sizing.
         """
+        # [AGGRESSIVE] the martingale ladder must grow from its own amount,
+        # not from the inflated aggressive stake.
+        aggressive = AGGRESSIVE_RECOVERY and STAKE_MODE == "martingale"
+        if aggressive and status == "lost" and self.ladder_stake is not None:
+            self.stake = self.ladder_stake
+        if status == "won" and profit > 0 and self.stake > 0:
+            rate = profit / self.stake  # realised, not assumed
+            self.payout_rate = min(rate, self.payout_rate or rate)
         info = self._apply_result_martingale(status, profit)
+        if aggressive and status == "lost":
+            self.ladder_stake = self.stake
+            self.stake, message = self.aggressive_stake()
+            return f"{info}\n{message}"
+        if aggressive and status == "won":
+            self.ladder_stake = None  # ladder restarts from the post-win stake
         if STAKE_MODE == "bold" and status in ("won", "lost"):
             self.stake = self.bold_stake()
             self.mg_step = 0
+            rate_text = (
+                "unknown until first win"
+                if self.payout_rate is None
+                else f"{self.payout_rate * 100:.1f}% observed"
+            )
             return (
                 f"[BOLD] Net P&L {self.net_pl:+.2f} USD. Next stake: "
-                f"{self.stake:.2f} USD (one win at {PAYOUT_RATE * 100:.0f}% "
-                f"payout reaches {TARGET_PL:.2f})."
+                f"{self.stake:.2f} USD (payout {rate_text}, "
+                f"target {TARGET_PL:.2f})."
             )
         return info
 
@@ -2003,9 +2051,14 @@ class Bot:
                         f"MIN_SAMPLES={MIN_SAMPLES} | MIN_EDGE={MIN_EDGE}"
                     )
                     print(  # [STAKE]
-                        f"STAKE_MODE={STAKE_MODE} | PAYOUT_RATE={PAYOUT_RATE} | "
+                        f"STAKE_MODE={STAKE_MODE} | "
                         f"TARGET_PL={TARGET_PL} | MAX_STAKE={MAX_STAKE} | "
                         f"BOLD_MAX_SESSION_LOSS={BOLD_MAX_SESSION_LOSS}"
+                    )
+                    print(  # [AGGRESSIVE]
+                        f"AGGRESSIVE_RECOVERY="
+                        f"{'ON' if AGGRESSIVE_RECOVERY and STAKE_MODE == 'martingale' else 'OFF'} | "
+                        f"PROFIT_FACTOR={AGGRESSIVE_PROFIT_FACTOR}"
                     )
                     print(  # [SEGMENT]
                         f"SEGMENTS={SEGMENT_ENABLED} | "
