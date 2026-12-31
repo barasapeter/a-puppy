@@ -91,13 +91,13 @@ AUTO_LOOKAHEAD = False  # tune LOOKAHEAD from measured entry lag
 MAX_LOOKAHEAD = 3
 
 # Per-direction decision guards (0 / 0.0 = same behaviour as before)
-MIN_SAMPLES = 10  # min decided samples in the current direction's bucket
+MIN_SAMPLES = 0  # min decided samples in the current direction's bucket
 MIN_EDGE = 0.05  # min gap between reversal and continuation rate (0.05 = 5 pts)
 
 # [SEGMENT] Sliding stats segments (per direction)
 SEGMENT_ENABLED = True
-SEGMENT_LIMIT = 100  # when decided samples in a direction reach this -> new segment
-SEGMENT_KEEP = 80  # latest decided samples carried over into the new segment
+SEGMENT_LIMIT = 20  # when decided samples in a direction reach this -> new segment
+SEGMENT_KEEP = 10  # latest decided samples carried over into the new segment
 # Growth per segment = SEGMENT_LIMIT - SEGMENT_KEEP
 
 USE_PROPOSALS = False  # pre-priced proposals: skips server-side pricing on buy
@@ -171,7 +171,7 @@ REQ_PROPOSAL = {"DIGITOVER": 8001, "DIGITUNDER": 8002}
 DIRECTIONS = ("OVER", "UNDER")
 # OVER 4 wins on 5-9, UNDER 5 wins on 0-4: 50% each, no overlap or gap.
 # Changing these also requires changing the digit split in on_tick and PAYOUT_RATE.
-BARRIERS = {"DIGITOVER": "4", "DIGITUNDER": "5"}
+BARRIERS = {"DIGITOVER": "3", "DIGITUNDER": "7"}
 INVERSE_SIGNAL = {"DIGITUNDER": "DIGITOVER", "DIGITOVER": "DIGITUNDER"}
 
 
