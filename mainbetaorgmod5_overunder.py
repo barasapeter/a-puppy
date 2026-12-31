@@ -103,7 +103,7 @@ SEGMENT_KEEP = 10  # latest decided samples carried over into the new segment
 USE_PROPOSALS = False  # pre-priced proposals: skips server-side pricing on buy
 PRINT_TICKS = True
 
-BASE_STAKE = 1
+BASE_STAKE = 2
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 1500.0
@@ -140,7 +140,7 @@ TICK_LOG_SIZE = 40  # recent ticks kept in memory for the tape
 # a direction uses ALL resolved virtual outcomes of that direction.
 # Hysteresis is measured in percentage points.
 INVERSION_THRESHOLD = 46.0
-INVERSION_HYSTERESIS_GAP = 3
+INVERSION_HYSTERESIS_GAP = 7
 
 # [LONG-LOSS GUARD] After a prolonged losing run, compare the intended
 # execution direction with evidence in the current streak-direction bucket.
