@@ -103,7 +103,7 @@ SEGMENT_KEEP = 10  # latest decided samples carried over into the new segment
 USE_PROPOSALS = False  # pre-priced proposals: skips server-side pricing on buy
 PRINT_TICKS = True
 
-BASE_STAKE = 2
+BASE_STAKE = 1
 MARTINGALE_MULTIPLIER = 2
 MAX_MARTINGALE_STEPS = 10
 MAX_STAKE = 1500.0
@@ -119,8 +119,9 @@ PIP_SIZES = {"1HZ100V": 2}  # [OVERUNDER] used only if a tick arrives without pi
 BOLD_MAX_SESSION_LOSS = None  # e.g. 300.0: stop the bot once net P&L <= -300
 
 # [AGGRESSIVE] optional overlay on martingale mode (ignored in "bold" mode).
-# After a loss: stake = abs(net loss) + AGGRESSIVE_PROFIT_FACTOR * max profit
+# After a loss that leaves net P&L negative: stake = abs(net loss) + AGGRESSIVE_PROFIT_FACTOR * max profit
 #                       + the normal martingale amount
+# While net P&L is zero or positive, the stake is the martingale amount only.
 # capped by MAX_STAKE and the balance. False = off (original behaviour).
 AGGRESSIVE_RECOVERY = True
 AGGRESSIVE_PROFIT_FACTOR = 1.7  # 1.7 = 170% of the peak net P&L
@@ -1735,7 +1736,8 @@ class Bot:
     def aggressive_stake(self):
         """abs(net loss) + factor * max profit + martingale amount (capped)."""
         loss = abs(min(0.0, self.net_pl))
-        peak_part = AGGRESSIVE_PROFIT_FACTOR * self.max_pl
+        # the max-profit term applies only while net P&L is negative
+        peak_part = AGGRESSIVE_PROFIT_FACTOR * self.max_pl if self.net_pl < 0 else 0.0
         wanted = round(loss + peak_part + self.ladder_stake, 2)
         stake = min(wanted, MAX_STAKE)
         if self.balance is not None:
